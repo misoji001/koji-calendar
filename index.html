@@ -75,6 +75,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #login .box{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:28px 24px;max-width:360px;text-align:center}
 #toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#333;color:#fff;padding:8px 14px;border-radius:8px;display:none;z-index:300;font-size:14px}
 #prt{display:none}
+.hd{font-size:13px;font-weight:700;color:var(--ink2);border-bottom:2px solid var(--ln);margin-top:6px;padding-bottom:2px}
+.hi{border:1px solid var(--ln);border-left:5px solid var(--hc,#999);border-radius:8px;padding:6px 10px;font-size:13px}.hi .tag{background:var(--hc,#999)}.hi time{font-weight:700;margin-right:8px}.hi .w{color:var(--ink2);font-size:12px;float:right}.hi .s{margin-top:3px}.hi ul{margin:4px 0 0;padding-left:18px}.hi li{white-space:pre-wrap}.hi del{color:var(--ink2)}
 .prt-t{font-size:11pt;font-weight:700;height:7mm;line-height:7mm}
 .pm{display:grid;grid-template-columns:repeat(7,1fr);height:182mm;border-top:.25mm solid #666;border-left:.25mm solid #666;background:#fff;color:#000}
 .pmw{background:#eee;text-align:center;font-size:8pt;line-height:5mm;border-right:.25mm solid #666;border-bottom:.25mm solid #666}.pmw.su,.pmd b.su{color:#c62828}.pmw.sa,.pmd b.sa{color:#1565c0}
@@ -96,7 +98,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 </style></head><body>
 <div id="login"><div class="box"><h2>工事カレンダー</h2><p>許可されたGoogleアカウントでログインしてください。</p><button class="btn p" id="bLogin" type="button">Googleでログイン</button><div id="lm" style="margin-top:12px;color:#c0392b;font-size:13px"></div></div></div>
 <header><select id="sP"></select><button class="ib" id="bPv" type="button">‹</button><span class="t" id="tt"></span><button class="ib" id="bNx" type="button">›</button><button class="ib" id="bTd" type="button" style="font-size:13px">今日</button><button class="ib" id="bSt" type="button">⚙</button></header>
-<div id="tb"><button class="btn" id="bVw" type="button"></button><button class="btn" id="bNd" type="button" hidden>ノー工事デー入力</button><button class="btn" id="bZs" type="button" hidden>0時抑制入力</button><button class="btn" id="bCx" type="button" hidden>中止入力</button><button class="btn" id="bRc" type="button" hidden>RCS入力</button><button class="btn" id="bSd" type="button" hidden>左右入力</button><span id="sds"></span><button class="btn" id="bZm" type="button" hidden>規制図設定</button><button class="btn" id="bYs" type="button" hidden>抑制情報</button><button class="btn" id="bPr" type="button">印刷</button><button class="btn" id="bMg" type="button">合体表示</button><span id="mgs"></span><span id="cxs"></span><span id="ndh"></span></div>
+<div id="tb"><button class="btn" id="bVw" type="button"></button><button class="btn" id="bNd" type="button" hidden>ノー工事デー入力</button><button class="btn" id="bZs" type="button" hidden>0時抑制入力</button><button class="btn" id="bCx" type="button" hidden>中止入力</button><button class="btn" id="bRc" type="button" hidden>RCS入力</button><button class="btn" id="bSd" type="button" hidden>左右入力</button><span id="sds"></span><button class="btn" id="bZm" type="button" hidden>規制図設定</button><button class="btn" id="bYs" type="button" hidden>抑制情報</button><button class="btn" id="bPr" type="button">印刷</button><button class="btn" id="bHs" type="button">変更履歴</button><button class="btn" id="bMg" type="button">合体表示</button><span id="mgs"></span><span id="cxs"></span><span id="ndh"></span></div>
 <main><section id="cal"><div class="dow"><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span style="color:var(--sat)">土</span><span style="color:var(--sun)">日</span></div><div id="grid"></div></section>
 <section id="day"></section><section id="wk"></section></main>
 <dialog id="dlg"></dialog><input type="file" id="fi" accept=".json,application/json" hidden><div id="toast"></div>
@@ -316,7 +318,7 @@ function render(){
   ['bNd','bZs','bCx','bSd','bYs','bRc','bZm'].forEach(id=>{$('#'+id).hidden=S.ro||!!S.merge});
   $('#mgs').innerHTML=S.merge?'<button type="button" class="chip on">合体表示中（'+S.merge.length+'工事）</button>':'';
   $('#sds').innerHTML=S.md==='s'&&S.sd?'<button type="button" class="chip on">'+esc([S.sd.route,S.sd.dir].filter(Boolean).join(' ')+'　'+S.sd.side)+'</button>':'';
-  $('#cxs').innerHTML=S.md==='c'&&p?'<button type="button" class="chip'+(S.cxSel.length?'':' on')+'" data-t="">全班</button>'+(p.teams||[]).map(t=>{const on=S.cxSel.includes(t.id);return '<button type="button" class="chip'+(on?' on':'')+'" data-t="'+esc(t.id)+'" style="border-color:'+esc(t.color)+(on?';background:'+esc(t.color):'')+'">'+esc(t.name)+'</button>'}).join(''):'';document.body.dataset.v=S.view;$('#bVw').textContent=S.view==='week'?'月表示':'週表示';renderDay();renderWeek();updBar();
+  $('#cxs').innerHTML=S.md==='c'&&p?'<button type="button" class="chip'+(S.cxSel.length?'':' on')+'" data-t="">全班</button>'+(p.teams||[]).map(t=>{const on=S.cxSel.includes(t.id);return '<button type="button" class="chip'+(on?' on':'')+'" data-t="'+esc(t.id)+'" style="border-color:'+esc(t.color)+(on?';background:'+esc(t.color):'')+'">'+esc(t.name)+'</button>'}).join(''):'';document.body.dataset.v=S.view;$('#bVw').textContent=S.view==='week'?'月表示':'週表示';renderDay();renderWeek();updBar();hRefresh();
 }
 function renderDay(){
   const p=P(),el=$('#day'),d=new Date(S.sel+'T00:00:00'),m=marksAt(S.sel,marksData());
@@ -456,7 +458,7 @@ function newProject(){const n=prompt('工事名を入力してください');if(
 function deleteProject(){const p=P();if(!p||S.ro)return;
   const keys=Object.keys(S.days).filter(k=>S.days[k]&&S.days[k].pid===S.pid||k.indexOf(S.pid+'_')===0);
   if(!confirm('工事「'+p.name+'」を削除しますか？\nこの工事の規制データ（'+keys.length+'日分）もすべて削除され、元に戻せません。'))return;
-  const id=S.pid;keys.forEach(k=>{delete S.days[k];fsDel('days',k)});
+  const id=S.pid;hLog([{op:'pdel',pid:id,pn:p.name,s:'規制データ '+keys.length+'日分を削除'}]);keys.forEach(k=>{delete S.days[k];fsDel('days',k)});
   delete S.projects[id];fsDel('projects',id);
   try{localStorage.removeItem('kc_pid')}catch(e){}
   S.pid=null;render();toast('工事を削除しました')}
@@ -473,6 +475,7 @@ async function importJson(f){let d;try{d=JSON.parse(await f.text())}catch(e){ret
   if(!w.length)return toast('取り込めるデータがありません');
   if(!confirm(w.length+'件を取り込みます（同じIDは上書き）。よろしいですか？'))return;
   for(let i=0;i<w.length;i+=400){const b=S.db.batch();w.slice(i,i+400).forEach(([col,id,v])=>b.set(S.db.collection(col).doc(id),v));await b.commit().catch(e=>toast('取り込めません（'+(e.code||'エラー')+'）'))}
+  hLog([{op:'imp',pid:'',s:'データの取り込み（'+w.length+'件・同じIDは上書き）'}]);
   toast(w.length+'件を取り込みました')}
 /* ---------- 起動 ---------- */
 function sub(col,store){S.db.collection(col).onSnapshot(sn=>{sn.docChanges().forEach(c=>{c.type==='removed'?delete store[c.doc.id]:store[c.doc.id]=(col==='days'?normDay(c.doc.data()):c.doc.data())});render()},e=>toast('接続エラー（'+(e.code||'')+'）'))}
@@ -493,10 +496,49 @@ function cxDay(k){if(S.ro)return toast('閲覧のみのアカウントでは変�
 function cxItem(k,i){if(S.ro)return toast('閲覧のみのアカウントでは変更できません');
   const key=S.pid+'_'+k,items=(((S.days[key]||{}).items)||[]),t0=items[i];if(!t0)return;
   const id=t0.id,on=!t0.cx;dayMerge(key,k,its=>{const t=id?its.find(x=>x.id===id):its[i];if(t)t.cx=on;return its});render()}
+/* ---------- 変更履歴（規制の追加・変更・削除など。noday/h_変更日 に1日1件でまとめて保存） ---------- */
+const HOP={add:['追加','#2e7d32'],edit:['変更','#1565c0'],del:['削除','#c0392b'],move:['移動','#8e24aa'],copy:['コピー追加','#2e7d32'],cx:['中止','#e65100'],uncx:['中止解除','#00838f'],imp:['取り込み','#607d8b'],pdel:['工事削除','#c0392b']};
+const cut=v=>{v=String(v||'');return v.length>200?v.slice(0,200)+'…':v};
+function hDesc(p,x,k){const a=autoOf(p,x,k),t=x.team?teamOf(p,x.team).name:'',rt=rteamOf(p,x.rteam);
+  return{'班':t,'規制班':rt?rt.name:'','集合時間':x.gt||'','集合場所':x.gp||'','規制図':zlist(x).join('、'),'規制':a.line,'KP':a.kp,
+    '規制時間':a.hit?[...new Set(a.items.map(i=>fmtTime(i.time)).filter(Boolean))].join('、'):fmtTime(a.time),
+    '作業場所':x.place||'','作業内容':String(x.content||'').trim(),'メンバー':[...(x.members||[])].sort().join('、')}}
+function hSum(d){return cut([d['班'],d['規制']||d['規制図']||'（規制未設定）',d['KP']?'KP '+d['KP']:'',d['規制時間'],d['作業場所'],String(d['作業内容']).split('\n')[0]].filter(Boolean).join('　'))}
+function hLog(list){if(!list.length)return;const now=new Date(),id='h_'+ymd(now),u=(S.db&&firebase.auth().currentUser)||{},by=u.displayName||u.email||'',e={};
+  list.forEach((o,n)=>e[uid()+n]=Object.assign({at:now.getTime(),by},o));
+  const old=S.noday[id]||{};S.noday[id]={t:'h',e:Object.assign({},old.e,e)};
+  if(S.db)S.db.collection('noday').doc(id).set({t:'h',e},{merge:true}).catch(x=>toast('履歴を保存できません（'+(x.code||'エラー')+'）'))}
+function hEntry(op,pid,date,item,extra){return Object.assign({op,pid,pn:pn(pid),d:date,s:hSum(hDesc(S.projects[pid],item,date))},extra)}
+/* 変更前後の一覧を比べて、追加・削除・中止・内容変更を作る */
+function hDiff(pid,date,before,after){const p=S.projects[pid],out=[],key=(x,i)=>x.id||'#'+i,B=new Map(before.map((x,i)=>[key(x,i),x])),seen=new Set();
+  after.forEach((x,i)=>{const k=key(x,i),o=B.get(k);if(!o){out.push(hEntry('add',pid,date,x));return}seen.add(k);
+    const a=hDesc(p,o,date),b=hDesc(p,x,date),ch=Object.keys(b).filter(f=>a[f]!==b[f]).map(f=>[f,cut(a[f]),cut(b[f])]);
+    if(!!o.cx!==!!x.cx)out.push(hEntry(x.cx?'cx':'uncx',pid,date,x));
+    if(ch.length)out.push(hEntry('edit',pid,date,x,{ch}))});
+  B.forEach((o,k)=>{if(!seen.has(k))out.push(hEntry('del',pid,date,o))});
+  return out}
+const H={pid:'',n:100};
+const hMd=k=>{const d=new Date(k+'T00:00:00');return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）'};
+function hRefresh(){const el=$('#hL');if(!el)return;
+  let all=[];Object.keys(S.noday).forEach(id=>{if(id.indexOf('h_')===0)all=all.concat(Object.values((S.noday[id]||{}).e||{}))});
+  if(H.pid)all=all.filter(o=>o.pid===H.pid);all.sort((a,b)=>b.at-a.at);
+  let h='',last='';
+  all.slice(0,H.n).forEach(o=>{const t=new Date(o.at),day=ymd(t),op=HOP[o.op]||['変更','#999'];
+    if(day!==last){h+='<div class="hd">'+hMd(day)+' の変更</div>';last=day}
+    h+='<div class="hi" style="--hc:'+op[1]+'">'+(o.by?'<span class="w">'+esc(o.by)+'</span>':'')+'<time>'+(t.getMonth()+1)+'/'+t.getDate()+' '+pad(t.getHours())+':'+pad(t.getMinutes())+'</time><span class="tag">'+op[0]+(o.undo?'（元に戻す）':'')+'</span><b>'+esc(pn(o.pid)||o.pn||'')+'</b>'
+     +(o.d?'<div class="s">予定日：'+(o.from?hMd(o.from)+' → ':'')+hMd(o.d)+'</div>':'')+'<div>'+esc(o.s||'')+'</div>'
+     +(o.ch?'<ul>'+o.ch.map(c=>'<li>'+esc(c[0])+'：<del>'+esc(c[1]||'（空欄）')+'</del> → <b>'+esc(c[2]||'（空欄）')+'</b></li>').join('')+'</ul>':'')+'</div>'});
+  el.innerHTML=(h||'<div class="empty">履歴はありません</div>')+(all.length>H.n?'<button type="button" class="btn" id="hMore">さらに表示（残り'+(all.length-H.n)+'件）</button>':'');
+  const m=$('#hMore');if(m)m.onclick=()=>{H.n+=100;hRefresh()}}
+function openHist(){const dlg=$('#dlg'),ps=Object.entries(S.projects).sort((a,b)=>(a[1].order||0)-(b[1].order||0));H.pid='';H.n=100;
+  dlg.innerHTML='<div class="dl"><h3>変更履歴</h3><label>工事<select id="hP"><option value="">全工事</option>'+ps.map(([id,p])=>'<option value="'+esc(id)+'">'+esc(p.name)+'</option>').join('')+'</select></label><div id="hL" style="display:flex;flex-direction:column;gap:6px"></div><div class="btns"><button type="button" class="btn" id="hX">閉じる</button></div></div>';
+  dlg.onclick=null;$('#hP').onchange=e=>{H.pid=e.target.value;H.n=100;hRefresh()};$('#hX').onclick=()=>dlg.close();
+  hRefresh();if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 /* ---------- 週表示：コピー・移動・貼り付け ---------- */
 const DR={a:false,src:null,end:0,vx:0,vy:0};
 function snap(keys){return keys.map(k=>[k,S.days[k]?JSON.parse(JSON.stringify(S.days[k])):null])}
-function dayMerge(key,date,fn){const pid=S.pid,loc=fn((((S.days[key]||{}).items)||[]).map(x=>Object.assign({},x)));
+function dayMerge(key,date,fn){const pid=S.pid,before=(((S.days[key]||{}).items)||[]),loc=fn(before.map(x=>Object.assign({},x)));
+  hLog(hDiff(pid,date,before,loc));
   if(loc.length)S.days[key]={pid,date,items:loc};else delete S.days[key];
   if(!S.db)return;const ref=S.db.collection('days').doc(key);
   S.db.runTransaction(async tx=>{const sn=await tx.get(ref),cur=sn.exists?normDay(sn.data()):null,items=fn((((cur&&cur.items)||[])).map(x=>Object.assign({},x)));
@@ -507,16 +549,19 @@ function updBar(){const b=$('#bar');let h='';
   if(S.clip){const a=autoOf(S.projects[S.clip.pid],S.clip.item);h+='<span>📋 '+esc((a.line||S.clip.item.place||'コピー中').slice(0,16))+'</span><button type="button" id="bClr">解除</button>'}
   b.innerHTML=h;b.style.display=h?'flex':'none'}
 function undoOp(){const u=S.undoOp;if(!u)return;S.undoOp=null;
+  const log=[],gone=[],came=[];
+  for(const[k,v]of u){const pid=k.slice(0,-11),date=k.slice(-10);hDiff(pid,date,((S.days[k]||{}).items)||[],(v&&v.items)||[]).forEach(e=>{e.undo=1;(e.op==='del'?gone:e.op==='add'?came:log).push(e)})}
+  came.forEach(e=>{const n=gone.findIndex(g=>g.s===e.s&&g.d!==e.d);log.push(n<0?e:Object.assign(e,{op:'move',from:gone.splice(n,1)[0].d}))});hLog(log.concat(gone));
   for(const[k,v]of u){if(v){S.days[k]=v;fsSet('days',k,v)}else{delete S.days[k];fsDel('days',k)}}render();toast('元に戻しました')}
 function copyItem(d,i){const it=((S.days[S.pid+'_'+d]||{}).items||[])[i];if(!it)return;
   S.clip={pid:S.pid,item:JSON.parse(JSON.stringify(it))};render();toast('コピーしました。貼り付けたい日の「貼付」を押すか、PCではカーソルを置いてCtrl+Vです')}
 function pasteTo(d){if(!S.clip||S.ro)return;const k=S.pid+'_'+d,prev=snap([k]),ni=JSON.parse(JSON.stringify(S.clip.item));ni.id=uid();ni.cx=false;
   if(S.clip.pid!==S.pid){ni.team=((P().teams||[])[0]||{}).id;ni.rteam=''}
-  setDay(k,d,[...((S.days[k]||{}).items||[]),ni]);S.undoOp=prev;render()}
+  setDay(k,d,[...((S.days[k]||{}).items||[]),ni]);hLog([hEntry('copy',S.pid,d,ni)]);S.undoOp=prev;render()}
 function moveItem(sd,i,dd,copy){const sk=S.pid+'_'+sd,dk=S.pid+'_'+dd,it=((S.days[sk]||{}).items||[])[i];if(!it)return;
   const prev=snap(sk===dk?[sk]:[sk,dk]),ni=JSON.parse(JSON.stringify(it));if(copy){ni.id=uid();ni.cx=false}
   if(!copy)setDay(sk,sd,S.days[sk].items.filter((_,n)=>n!==i));
-  setDay(dk,dd,[...((S.days[dk]||{}).items||[]),ni]);S.undoOp=prev;render();toast(copy?'コピーしました':'移動しました')}
+  setDay(dk,dd,[...((S.days[dk]||{}).items||[]),ni]);hLog([hEntry(copy?'copy':'move',S.pid,dd,ni,!copy&&sd!==dd?{from:sd}:{})]);S.undoOp=prev;render();toast(copy?'コピーしました':'移動しました')}
 function dragDown(e){if(S.md||S.merge||S.ro||(e.pointerType==='mouse'&&e.button!==0))return;const b=e.target.closest('.it');if(!b)return;
   DR.src={d:b.dataset.d,i:+b.dataset.i,el:b};DR.x=e.clientX;DR.y=e.clientY;DR.pt=e.pointerType;DR.a=false;clearTimeout(DR.t);
   if(e.pointerType!=='mouse')DR.t=setTimeout(()=>dragStart(DR.x,DR.y),380)}
@@ -553,7 +598,7 @@ function init(){
     const b=e.target.closest('.it,.wa,.wp');if(!b){const w=e.target.closest('.wd');if(w){S.sel=w.dataset.d;document.querySelectorAll('.wd.sel').forEach(n=>n.classList.remove('sel'));w.classList.add('sel')}return}
     if(b.classList.contains('wp'))return pasteTo(b.dataset.d);
     S.sel=b.dataset.d;useP(b);b.classList.contains('wa')?openEdit(-1):openEdit(+b.dataset.i)};
-  $('#bNd').onclick=()=>{S.md=S.md==='nd'?'':'nd';render()};$('#bZs').onclick=()=>{S.md=S.md==='z'?'':'z';render()};$('#bCx').onclick=()=>{S.md=S.md==='c'?'':'c';render()};$('#bYs').onclick=openYs;$('#bRc').onclick=()=>{S.md=S.md==='r'?'':'r';render()};$('#bMg').onclick=openMg;$('#bZm').onclick=openZumen;$('#bPr').onclick=openPrint;$('#mgs').onclick=openMg;$('#bSd').onclick=()=>{if(S.md==='s'){S.md='';render()}else openSd()};$('#sds').onclick=openSd;
+  $('#bNd').onclick=()=>{S.md=S.md==='nd'?'':'nd';render()};$('#bZs').onclick=()=>{S.md=S.md==='z'?'':'z';render()};$('#bCx').onclick=()=>{S.md=S.md==='c'?'':'c';render()};$('#bYs').onclick=openYs;$('#bRc').onclick=()=>{S.md=S.md==='r'?'':'r';render()};$('#bMg').onclick=openMg;$('#bZm').onclick=openZumen;$('#bPr').onclick=openPrint;$('#bHs').onclick=openHist;$('#mgs').onclick=openMg;$('#bSd').onclick=()=>{if(S.md==='s'){S.md='';render()}else openSd()};$('#sds').onclick=openSd;
   $('#cxs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t,p=P();if(!t)S.cxSel=[];else{S.cxSel=S.cxSel.includes(t)?S.cxSel.filter(x=>x!==t):[...S.cxSel,t];if(p&&S.cxSel.length>=(p.teams||[]).length)S.cxSel=[]}render()};
   $('#bar').onclick=e=>{const id=e.target.id;if(id==='bClr'){S.clip=null;render()}else if(id==='bUn')undoOp()};
   $('#wk').addEventListener('mouseover',e=>{const w=e.target.closest('.wd'),c=e.target.closest('.it');S.hov=w?{d:w.dataset.d,i:c?+c.dataset.i:null}:null});
