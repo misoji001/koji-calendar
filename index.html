@@ -90,6 +90,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .pwh{font-weight:700;border-bottom:.25mm solid #666;margin-bottom:1mm;padding-bottom:.6mm}.pmk{font-weight:400;font-size:.9em;margin-left:1mm}
 #prt .pwc .it{background:#fff;color:#000;box-shadow:none;border:.2mm solid #bbb;border-left:1.2mm solid var(--tc);font-size:1em;padding:.8mm 1mm;margin:0 0 1mm;display:block;width:100%;text-align:left;border-radius:0}
 #prt .pwc .it .m{font-size:.92em}#prt .pwc .ys{font-size:.95em;margin:0 0 1mm;padding:.6mm 1mm}#prt .pwc .ys b{font-size:1em}#prt .pwc .tag{font-size:.9em;padding:0 1mm}
+.ph{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.5pt;line-height:1.35;background:#fff;color:#000}.ph th,.ph td{border:.25mm solid #666;padding:1mm 1.4mm;text-align:left;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap}.ph th{background:#eee}.ph tr{break-inside:avoid}.ph thead{display:table-header-group}
 @media print{@page{size:A4 landscape;margin:8mm}
  body>*:not(#prt){display:none!important}
  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
@@ -517,22 +518,32 @@ function hDiff(pid,date,before,after){const p=S.projects[pid],out=[],key=(x,i)=>
     if(ch.length)out.push(hEntry('edit',pid,date,x,{ch}))});
   B.forEach((o,k)=>{if(!seen.has(k))out.push(hEntry('del',pid,date,o))});
   return out}
-const H={pid:'',n:100};
+const H={pid:'',from:'',to:'',n:100};
 const hMd=k=>{const d=new Date(k+'T00:00:00');return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）'};
+function hRows(){let all=[];Object.keys(S.noday).forEach(id=>{if(id.indexOf('h_')===0)all=all.concat(Object.values((S.noday[id]||{}).e||{}))});
+  return all.filter(o=>{const k=ymd(new Date(o.at));return(!H.pid||o.pid===H.pid)&&(!H.from||k>=H.from)&&(!H.to||k<=H.to)}).sort((a,b)=>b.at-a.at)}
+const hTime=o=>{const t=new Date(o.at);return(t.getMonth()+1)+'/'+t.getDate()+' '+pad(t.getHours())+':'+pad(t.getMinutes())};
+const hOp=o=>(HOP[o.op]||['変更'])[0]+(o.undo?'（元に戻す）':'');
+function hPrint(){const all=hRows();if(!all.length)return toast('印刷する履歴がありません');
+  let el=$('#prt');if(el)el.remove();el=document.createElement('div');el.id='prt';document.body.appendChild(el);
+  const range=H.from||H.to?'　変更日：'+(H.from?hMd(H.from):'')+'～'+(H.to?hMd(H.to):''):'';
+  el.innerHTML='<div class="prt-t">変更履歴　'+esc(H.pid?pn(H.pid):'全工事')+range+'　（'+all.length+'件）</div><table class="ph"><colgroup><col style="width:11%"><col style="width:9%"><col style="width:14%"><col style="width:13%"><col style="width:43%"><col style="width:10%"></colgroup><thead><tr><th>変更日時</th><th>操作</th><th>工事</th><th>予定日</th><th>予定・変更内容</th><th>変更した人</th></tr></thead><tbody>'
+   +all.map(o=>'<tr><td>'+new Date(o.at).getFullYear()+'/'+hTime(o)+'</td><td>'+hOp(o)+'</td><td>'+esc(pn(o.pid)||o.pn||'')+'</td><td>'+(o.d?(o.from?hMd(o.from)+'\n→ ':'')+hMd(o.d):'')+'</td><td>'+esc(o.s||'')+(o.ch||[]).map(c=>'\n・'+esc(c[0]+'：'+(c[1]||'（空欄）')+' → '+(c[2]||'（空欄）'))).join('')+'</td><td>'+esc(o.by||'')+'</td></tr>').join('')+'</tbody></table>';
+  window.onafterprint=()=>{const e=$('#prt');if(e)e.remove()};setTimeout(()=>window.print(),150)}
 function hRefresh(){const el=$('#hL');if(!el)return;
-  let all=[];Object.keys(S.noday).forEach(id=>{if(id.indexOf('h_')===0)all=all.concat(Object.values((S.noday[id]||{}).e||{}))});
-  if(H.pid)all=all.filter(o=>o.pid===H.pid);all.sort((a,b)=>b.at-a.at);
+  const all=hRows();
   let h='',last='';
   all.slice(0,H.n).forEach(o=>{const t=new Date(o.at),day=ymd(t),op=HOP[o.op]||['変更','#999'];
     if(day!==last){h+='<div class="hd">'+hMd(day)+' の変更</div>';last=day}
-    h+='<div class="hi" style="--hc:'+op[1]+'">'+(o.by?'<span class="w">'+esc(o.by)+'</span>':'')+'<time>'+(t.getMonth()+1)+'/'+t.getDate()+' '+pad(t.getHours())+':'+pad(t.getMinutes())+'</time><span class="tag">'+op[0]+(o.undo?'（元に戻す）':'')+'</span><b>'+esc(pn(o.pid)||o.pn||'')+'</b>'
+    h+='<div class="hi" style="--hc:'+op[1]+'">'+(o.by?'<span class="w">'+esc(o.by)+'</span>':'')+'<time>'+hTime(o)+'</time><span class="tag">'+hOp(o)+'</span><b>'+esc(pn(o.pid)||o.pn||'')+'</b>'
      +(o.d?'<div class="s">予定日：'+(o.from?hMd(o.from)+' → ':'')+hMd(o.d)+'</div>':'')+'<div>'+esc(o.s||'')+'</div>'
      +(o.ch?'<ul>'+o.ch.map(c=>'<li>'+esc(c[0])+'：<del>'+esc(c[1]||'（空欄）')+'</del> → <b>'+esc(c[2]||'（空欄）')+'</b></li>').join('')+'</ul>':'')+'</div>'});
   el.innerHTML=(h||'<div class="empty">履歴はありません</div>')+(all.length>H.n?'<button type="button" class="btn" id="hMore">さらに表示（残り'+(all.length-H.n)+'件）</button>':'');
   const m=$('#hMore');if(m)m.onclick=()=>{H.n+=100;hRefresh()}}
-function openHist(){const dlg=$('#dlg'),ps=Object.entries(S.projects).sort((a,b)=>(a[1].order||0)-(b[1].order||0));H.pid='';H.n=100;
-  dlg.innerHTML='<div class="dl"><h3>変更履歴</h3><label>工事<select id="hP"><option value="">全工事</option>'+ps.map(([id,p])=>'<option value="'+esc(id)+'">'+esc(p.name)+'</option>').join('')+'</select></label><div id="hL" style="display:flex;flex-direction:column;gap:6px"></div><div class="btns"><button type="button" class="btn" id="hX">閉じる</button></div></div>';
-  dlg.onclick=null;$('#hP').onchange=e=>{H.pid=e.target.value;H.n=100;hRefresh()};$('#hX').onclick=()=>dlg.close();
+function openHist(){const dlg=$('#dlg'),ps=Object.entries(S.projects).sort((a,b)=>(a[1].order||0)-(b[1].order||0));H.pid=H.from=H.to='';H.n=100;
+  dlg.innerHTML='<div class="dl"><h3>変更履歴</h3><label>工事<select id="hP"><option value="">全工事</option>'+ps.map(([id,p])=>'<option value="'+esc(id)+'">'+esc(p.name)+'</option>').join('')+'</select></label><div class="row"><label>変更日（から）<input type="date" id="hF"></label><label>変更日（まで）<input type="date" id="hT"></label></div><div id="hL" style="display:flex;flex-direction:column;gap:6px"></div><div class="btns"><button type="button" class="btn p" id="hPr">印刷</button><button type="button" class="btn" id="hX">閉じる</button></div></div>';
+  dlg.onclick=null;$('#hP').onchange=e=>{H.pid=e.target.value;H.n=100;hRefresh()};$('#hX').onclick=()=>dlg.close();$('#hPr').onclick=hPrint;
+  $('#hF').onchange=e=>{H.from=e.target.value;H.n=100;hRefresh()};$('#hT').onchange=e=>{H.to=e.target.value;H.n=100;hRefresh()};
   hRefresh();if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 /* ---------- 週表示：コピー・移動・貼り付け ---------- */
 const DR={a:false,src:null,end:0,vx:0,vy:0};
