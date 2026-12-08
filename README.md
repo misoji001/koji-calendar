@@ -1,1 +1,1 @@
-# kouji-calendar
+# koji-calendar
