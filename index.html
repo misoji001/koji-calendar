@@ -49,7 +49,7 @@ body[data-v=week] #cal,body[data-v=week] #day{display:none}body[data-v=week] #wk
 .ys{background:rgba(120,144,156,.2);border-left:4px solid #607d8b;border-radius:6px;padding:5px 8px;margin:4px 0;font-size:12px;color:var(--ink)}.ys b{font-size:13px;margin-left:4px}.adb{display:inline-block;background:rgba(239,108,0,.16);border:1px solid #ef6c00;border-radius:6px;padding:1px 8px;font-size:12px;margin:3px 4px 3px 0;color:var(--ink);cursor:pointer}.rcs{display:inline-block;background:#2e7d32;color:#fff;border-radius:6px;padding:1px 8px;font-size:12px;margin:3px 4px 3px 0}
 .mks{position:absolute;left:24px;top:3px;display:flex;gap:2px;font-size:9px;line-height:1.3;pointer-events:none;overflow:hidden;max-width:calc(100% - 26px)}.mks u{text-decoration:none;border-radius:3px;padding:0 2px;background:rgba(21,101,192,.18);white-space:nowrap}.mks u.a{background:rgba(239,108,0,.28)}.mks u.r{background:#2e7d32;color:#fff}
 .sdb{display:inline-block;background:rgba(21,101,192,.14);border:1px solid #1565c0;border-radius:6px;padding:1px 8px;font-size:12px;margin:3px 4px 3px 0;color:var(--ink);cursor:pointer}.ysb{margin-right:4px;display:inline-block;background:rgba(120,144,156,.22);border:1px solid #607d8b;border-radius:6px;padding:1px 8px;font-size:12px;margin:3px 0;color:var(--ink);cursor:pointer}
-.sg{display:grid;grid-template-columns:1fr 1fr;gap:6px;border:1px dashed var(--ln);border-radius:8px;padding:6px}#cxs{display:inline-flex;gap:6px;flex-wrap:wrap}#cxs .chip{padding:2px 10px;font-size:13px}.wd.dt{outline:3px solid var(--g);outline-offset:-3px}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:6px;border:1px dashed var(--ln);border-radius:8px;padding:6px}#cxs{display:inline-flex;gap:6px;flex-wrap:wrap}#cxs .chip{padding:2px 10px;font-size:13px}.wd.dt{outline:3px solid var(--g);outline-offset:-3px}.wd.sel{outline:2px solid var(--g);outline-offset:-2px}
 .wd .it{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.wr{display:flex}.wr button{flex:1}.wp{border:0;background:transparent;color:#1565c0;cursor:pointer;padding:6px}
 #bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:#333;color:#fff;border-radius:24px;padding:6px 8px 6px 14px;display:none;gap:8px;align-items:center;z-index:250;font-size:13px}#bar button{border:0;border-radius:14px;padding:4px 10px;background:#fff;color:#333;cursor:pointer}
 dialog{overflow-x:hidden}.dl{min-width:0;overflow-wrap:anywhere}fieldset{min-width:0}
@@ -74,11 +74,30 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #login[hidden]{display:none}
 #login .box{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:28px 24px;max-width:360px;text-align:center}
 #toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#333;color:#fff;padding:8px 14px;border-radius:8px;display:none;z-index:300;font-size:14px}
+#prt{display:none}
+.prt-t{font-size:11pt;font-weight:700;height:7mm;line-height:7mm}
+.pm{display:grid;grid-template-columns:repeat(7,1fr);height:182mm;border-top:.25mm solid #666;border-left:.25mm solid #666;background:#fff;color:#000}
+.pmw{background:#eee;text-align:center;font-size:8pt;line-height:5mm;border-right:.25mm solid #666;border-bottom:.25mm solid #666}.pmw.su,.pmd b.su{color:#c62828}.pmw.sa,.pmd b.sa{color:#1565c0}
+.pmc{border-right:.25mm solid #666;border-bottom:.25mm solid #666;padding:.6mm;overflow:hidden;font-size:var(--pf,6.3pt);line-height:1.25;min-width:0}
+.pmc.o{background:#f0f0f0;color:#999}
+.pmd{display:flex;gap:1mm;align-items:baseline;flex-wrap:wrap;margin-bottom:.5mm}.pmd b{font-size:1.45em}.pmd span{font-size:.9em}
+.pi{border-left:1.2mm solid #999;padding-left:.8mm;margin-bottom:.4mm;overflow:hidden}.pi div{overflow-wrap:anywhere}.pi.cx{text-decoration:line-through;opacity:.6}
+.pmo{font-size:.9em;color:#555}
+.pw{display:grid;grid-template-columns:repeat(7,1fr);height:182mm;border:.25mm solid #666;font-size:var(--pf,7.5pt);background:#fff;color:#000}
+.pwc{border-right:.25mm solid #666;overflow:hidden;padding:.8mm;min-width:0;box-sizing:border-box}
+.pwh{font-weight:700;border-bottom:.25mm solid #666;margin-bottom:1mm;padding-bottom:.6mm}.pmk{font-weight:400;font-size:.9em;margin-left:1mm}
+#prt .pwc .it{background:#fff;color:#000;box-shadow:none;border:.2mm solid #bbb;border-left:1.2mm solid var(--tc);font-size:1em;padding:.8mm 1mm;margin:0 0 1mm;display:block;width:100%;text-align:left;border-radius:0}
+#prt .pwc .it .m{font-size:.92em}#prt .pwc .ys{font-size:.95em;margin:0 0 1mm;padding:.6mm 1mm}#prt .pwc .ys b{font-size:1em}#prt .pwc .tag{font-size:.9em;padding:0 1mm}
+@media print{@page{size:A4 landscape;margin:8mm}
+ body>*:not(#prt){display:none!important}
+ html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+ #prt{display:block!important;position:static!important}
+ #prt,#prt *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body>
 <div id="login"><div class="box"><h2>工事カレンダー</h2><p>許可されたGoogleアカウントでログインしてください。</p><button class="btn p" id="bLogin" type="button">Googleでログイン</button><div id="lm" style="margin-top:12px;color:#c0392b;font-size:13px"></div></div></div>
 <header><select id="sP"></select><button class="ib" id="bPv" type="button">‹</button><span class="t" id="tt"></span><button class="ib" id="bNx" type="button">›</button><button class="ib" id="bTd" type="button" style="font-size:13px">今日</button><button class="ib" id="bSt" type="button">⚙</button></header>
-<div id="tb"><button class="btn" id="bVw" type="button"></button><button class="btn" id="bNd" type="button" hidden>ノー工事デー入力</button><button class="btn" id="bZs" type="button" hidden>0時抑制入力</button><button class="btn" id="bCx" type="button" hidden>中止入力</button><button class="btn" id="bRc" type="button" hidden>RCS入力</button><button class="btn" id="bSd" type="button" hidden>左右入力</button><span id="sds"></span><button class="btn" id="bYs" type="button" hidden>抑制情報</button><button class="btn" id="bMg" type="button">合体表示</button><span id="mgs"></span><span id="cxs"></span><span id="ndh"></span></div>
-<main><section id="cal"><div class="dow"><span style="color:var(--sun)">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span style="color:var(--sat)">土</span></div><div id="grid"></div></section>
+<div id="tb"><button class="btn" id="bVw" type="button"></button><button class="btn" id="bNd" type="button" hidden>ノー工事デー入力</button><button class="btn" id="bZs" type="button" hidden>0時抑制入力</button><button class="btn" id="bCx" type="button" hidden>中止入力</button><button class="btn" id="bRc" type="button" hidden>RCS入力</button><button class="btn" id="bSd" type="button" hidden>左右入力</button><span id="sds"></span><button class="btn" id="bZm" type="button" hidden>規制図設定</button><button class="btn" id="bYs" type="button" hidden>抑制情報</button><button class="btn" id="bPr" type="button">印刷</button><button class="btn" id="bMg" type="button">合体表示</button><span id="mgs"></span><span id="cxs"></span><span id="ndh"></span></div>
+<main><section id="cal"><div class="dow"><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span style="color:var(--sat)">土</span><span style="color:var(--sun)">日</span></div><div id="grid"></div></section>
 <section id="day"></section><section id="wk"></section></main>
 <dialog id="dlg"></dialog><input type="file" id="fi" accept=".json,application/json" hidden><div id="toast"></div>
 <div id="bar"></div><datalist id="dz"></datalist><datalist id="dp"></datalist><datalist id="dg"></datalist><datalist id="dr"></datalist><datalist id="dv"></datalist>
@@ -90,7 +109,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const WD=['日','月','火','水','木','金','土'];
 const DEF_TEAMS=[{id:'t1',name:'1班',color:'#2e7d32'},{id:'t2',name:'2班',color:'#1565c0'},{id:'t3',name:'3班',color:'#ef6c00'}];
-const S={noday:{},settings:{},md:'',merge:null,cxSel:[],clip:null,undoOp:null,hov:null,view:(()=>{try{return localStorage.getItem('kc_view')==='week'?'week':'month'}catch(e){return'month'}})(),db:null,ro:true,projects:{},days:{},pid:null,sel:ymd(new Date()),y:new Date().getFullYear(),m:new Date().getMonth()};
+const S={noday:{},settings:{},md:'',merge:null,cxSel:[],clip:null,undoOp:null,hov:null,view:(()=>{try{return(matchMedia('(max-width:700px)').matches||matchMedia('(pointer:coarse)').matches)?'month':'week'}catch(e){return'month'}})(),db:null,ro:true,projects:{},days:{},pid:null,sel:ymd(new Date()),y:new Date().getFullYear(),m:new Date().getMonth()};
 const P=()=>S.projects[S.pid]||null;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2800)}
@@ -234,6 +253,49 @@ function openMg(){const dlg=$('#dlg'),ps=Object.entries(S.projects).sort((a,b)=>
   $('#mgOff').onclick=()=>{S.merge=null;dlg.close();render()};
   $('#mgX').onclick=()=>dlg.close();
   if(!dlg.open)dlg.showModal()}
+function marksTxt(m){return[m.ys?'⛔':'',m.sd?'左右':'',m.adj?'協力願い':'',m.rc?'RCS済み':''].filter(Boolean).join(' ')}
+function prNames(){return S.merge?S.merge.map(pn).join('・'):pn(S.pid)}
+function prItem(o,k){const x=o.x,t=teamOf(o.p,x.team),a=autoOf(o.p,x,k),rt=rteamOf(o.p,x.rteam),
+  l1=(S.merge?pn(o.pid)+'・':'')+t.name+' '+(a.line||zlist(x).join('、')||'（規制未設定）'),
+  l2=[x.cx?'中止':'',rt?rt.name:'',a.kp?'KP '+a.kp:'',fmtTime(a.time)].filter(Boolean).join('　');
+  return '<div class="pi'+(x.cx?' cx':'')+'" style="border-left-color:'+esc(t.color)+'"><div>'+esc(l1)+'</div><div>'+esc(l2)+'</div></div>'}
+function prDayBg(k){const n=isNd(k),z=isZs(k);return n&&z?'background:linear-gradient(90deg,var(--nd) 50%,var(--zc) 50%)':n?'background:var(--nd)':z?'background:var(--zc)':''}
+function prMonth(y,mo,cap){const first=new Date(y,mo,1),dim=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7,W=Math.ceil((off+dim)/7),st=new Date(y,mo,1-off),M=marksData(),cells=[],rowMax=Array(W).fill(0);
+  for(let i=0;i<W*7;i++){const d=new Date(st.getFullYear(),st.getMonth(),st.getDate()+i),k=ymd(d),inM=d.getMonth()===mo,vi=inM?viewItems(k):[];cells.push({d,k,inM,vi});rowMax[Math.floor(i/7)]=Math.max(rowMax[Math.floor(i/7)],vi.length)}
+  let h='<div class="prt-t">'+y+'年'+(mo+1)+'月　'+esc(prNames())+'</div><div class="pm" style="grid-template-rows:5mm '+rowMax.map(n=>'minmax(0,'+(2+n*2.4).toFixed(1)+'fr)').join(' ')+'">'+['月','火','水','木','金','土','日'].map((w,n)=>'<div class="pmw'+(n===5?' sa':n===6?' su':'')+'">'+w+'</div>').join('');
+  cells.forEach(({d,k,inM,vi})=>{
+    if(!inM){h+='<div class="pmc o"><div class="pmd"><b>'+d.getDate()+'</b></div></div>';return}
+    const m=marksAt(k,M),n=vi.length,show=cap&&n>cap?cap-1:n,tx=[isNd(k)?'ノー工事デー':'',isZs(k)?'0時抑制':'',allCx(k)?'中止':'',marksTxt(m)].filter(Boolean).join(' ');
+    h+='<div class="pmc" style="'+prDayBg(k)+'"><div class="pmd"><b class="'+(d.getDay()===0?'su':d.getDay()===6?'sa':'')+'">'+d.getDate()+'</b><span>'+esc(tx)+'</span></div>'+vi.slice(0,show).map(o=>prItem(o,k)).join('')+(n>show?'<div class="pmo">他'+(n-show)+'件</div>':'')+'</div>'});
+  return h+'</div>'}
+function prWeekRange(k){const d=new Date(k+'T00:00:00'),off=(d.getDay()+6)%7,st=new Date(d.getFullYear(),d.getMonth(),d.getDate()-off);return[st,new Date(st.getFullYear(),st.getMonth(),st.getDate()+6)]}
+function prWeek(k0){const[st,en]=prWeekRange(k0),M=marksData(),f=d=>(d.getMonth()+1)+'/'+d.getDate(),pids=vp();
+  let h='<div class="prt-t">'+st.getFullYear()+'年 '+f(st)+'～'+f(en)+'　'+esc(prNames())+'</div><div class="pw">';
+  for(let n=0;n<7;n++){const d=new Date(st.getFullYear(),st.getMonth(),st.getDate()+n),k=ymd(d),m=marksAt(k,M),mt=marksTxt(m);
+    h+='<div class="pwc" style="'+prDayBg(k)+'"><div class="pwh">'+f(d)+'（'+WD[d.getDay()]+'）'+markTags(k)+(mt?'<span class="pmk">'+esc(mt)+'</span>':'')+'</div>'
+      +ysOn(ysAll(pids),k).map(ysCard).join('')+sdOn(k,pids).map(sdCard).join('')+viewItems(k).map(o=>card(o.p,o.x,o.i,k,true,o.pid)).join('')+'</div>'}
+  return h+'</div>'}
+function runPrint(mode,arg){let el=$('#prt');if(el)el.remove();el=document.createElement('div');el.id='prt';document.body.appendChild(el);
+  const setF=v=>el.style.setProperty('--pf',v+'pt'),measure=()=>{el.style.cssText='display:block;position:fixed;left:-9999px;top:0;width:281mm'},done=f=>{el.style.cssText='';setF(f)};
+  if(mode==='week'){el.innerHTML=prWeek(arg);let f=7.5;measure();setF(f);
+    const over=()=>[...el.querySelectorAll('.pwc')].some(c=>c.scrollHeight>c.clientHeight+1);while(over()&&f>4.5){f-=.5;setF(f)}done(f)}
+  else{const y=arg.y,mo=arg.m;let f=6.8,cap=0;el.innerHTML=prMonth(y,mo,0);measure();setF(f);
+    const over=()=>[...el.querySelectorAll('.pmc')].some(c=>c.scrollHeight>c.clientHeight+1);while(over()&&f>4.2){f-=.3;setF(f)}
+    if(over()){for(cap=8;cap>=2;cap--){el.innerHTML=prMonth(y,mo,cap);setF(f);if(!over())break}}
+    done(f)}
+  window.onafterprint=()=>{const e=$('#prt');if(e)e.remove()};setTimeout(()=>window.print(),150)}
+function openPrint(){const dlg=$('#dlg'),wk=S.view==='week',mv=S.y+'-'+String(S.m+1).padStart(2,'0'),f=d=>(d.getMonth()+1)+'/'+d.getDate();
+  dlg.innerHTML='<div class="dl"><h3>印刷</h3><div style="font-size:13px;opacity:.8">A4横・1枚に収めて印刷します。</div>'
+   +'<div class="row" style="align-items:center"><label style="flex:0 0 auto;flex-direction:row;align-items:center;gap:6px"><input type="radio" name="pr" value="week" style="width:auto"'+(wk?' checked':'')+'>1週間</label><input type="date" id="prD" value="'+S.sel+'"></div><div id="prDt" style="font-size:12px;opacity:.75;margin-top:-6px"></div>'
+   +'<div class="row" style="align-items:center"><label style="flex:0 0 auto;flex-direction:row;align-items:center;gap:6px"><input type="radio" name="pr" value="month" style="width:auto"'+(wk?'':' checked')+'>1か月</label><input type="month" id="prM" value="'+mv+'"></div>'
+   +'<div class="btns"><button type="button" class="btn p" id="prGo">印刷</button><button type="button" class="btn" id="prX">閉じる</button></div></div>';
+  const upd=()=>{const v=$('#prD').value||S.sel,[st,en]=prWeekRange(v);$('#prDt').textContent='印刷する週：'+f(st)+'（月）～'+f(en)+'（日）'};
+  upd();$('#prD').oninput=()=>{upd();dlg.querySelector('[name=pr][value=week]').checked=true};$('#prM').oninput=()=>{dlg.querySelector('[name=pr][value=month]').checked=true};
+  dlg.onclick=null;$('#prX').onclick=()=>dlg.close();
+  $('#prGo').onclick=()=>{const m=dlg.querySelector('[name=pr]:checked').value;
+    if(m==='week'){const v=$('#prD').value||S.sel;dlg.close();runPrint('week',v)}
+    else{const mm=($('#prM').value||mv).split('-');dlg.close();runPrint('month',{y:+mm[0],m:+mm[1]-1})}};
+  if(!dlg.open)dlg.showModal()}
 function useP(b){if(b&&b.dataset.p&&b.dataset.p!==S.pid&&S.projects[b.dataset.p]){S.pid=b.dataset.p;try{localStorage.setItem('kc_pid',S.pid)}catch(e){}}}
 function markTags(k){return(allCx(k)?'<span class="tag" style="--tc:var(--cx);margin:0 0 0 6px;font-size:11px">中止</span>':'')+(isNd(k)?'<span class="tag mkn">ノー工事デー</span>':'')+(isZs(k)?'<span class="tag mkz">0時抑制</span>':'')}
 function teamOf(p,id){return((p&&p.teams)||[]).find(t=>t.id===id)||{id,name:'（班なし）',color:'#999'}}
@@ -243,7 +305,7 @@ function render(){
   if(!S.projects[S.pid]){let s=null;try{s=localStorage.getItem('kc_pid')}catch(e){}S.pid=S.projects[s]?s:(ps[0]&&ps[0][0])||null}
   $('#sP').innerHTML=ps.map(([id,p])=>'<option value="'+esc(id)+'"'+(id===S.pid?' selected':'')+'>'+esc(p.name)+'</option>').join('')||'<option>（工事なし）</option>';
   $('#tt').textContent=S.y+'年'+(S.m+1)+'月';
-  const p=P(),first=new Date(S.y,S.m,1),dim=new Date(S.y,S.m+1,0).getDate(),weeks=Math.ceil((first.getDay()+dim)/7),start=new Date(S.y,S.m,1-first.getDay()),today=ymd(new Date()),SDI=(S.md==='s'&&S.sd)?((S.noday[sdId(S.pid,S.sd.route,S.sd.dir)]||{}).days||{}):null;
+  const p=P(),first=new Date(S.y,S.m,1),dim=new Date(S.y,S.m+1,0).getDate(),weeks=Math.ceil((((first.getDay()+6)%7)+dim)/7),start=new Date(S.y,S.m,1-((first.getDay()+6)%7)),today=ymd(new Date()),SDI=(S.md==='s'&&S.sd)?((S.noday[sdId(S.pid,S.sd.route,S.sd.dir)]||{}).days||{}):null;
   let h='';
   const MK=marksData();
   for(let i=0;i<weeks*7;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),vi=viewItems(k),seen=new Set(),dots=[];
@@ -251,7 +313,7 @@ function render(){
     h+='<button type="button" class="c'+(d.getMonth()!==S.m?' o':'')+(d.getDay()===0?' su':d.getDay()===6?' sa':'')+(k===S.sel?' sel':'')+(k===today?' td':'')+(isNd(k)?' nd':'')+(isZs(k)?' zs':'')+(vi.length&&vi.every(o=>o.x.cx)?' cx':'')+'" data-d="'+k+'"><span class="n">'+d.getDate()+'</span>'+marksSm(marksAt(k,MK))+'<span class="dots">'+dots.join('')+'</span>'+(SDI&&SDI[k]?'<span class="sdm">'+esc(SDI[k])+'</span>':'')+'</button>'}
   $('#grid').innerHTML=h;document.documentElement.style.setProperty('--nd',((S.settings.noday||{}).color)||'#fff176');document.documentElement.style.setProperty('--zc',((S.settings.noday||{}).zcolor)||'#90caf9');document.documentElement.style.setProperty('--cx',((S.settings.noday||{}).cxcolor)||'#e53935');$('#bNd').classList.toggle('p',S.md==='nd');$('#bZs').classList.toggle('p',S.md==='z');$('#ndh').textContent=S.md==='nd'?'日付をタップすると、ノー工事デーのオン・オフを切り替えます（全工事共通）':S.md==='z'?'日付をタップすると、0時抑制のオン・オフを切り替えます（全工事共通）':S.md==='c'?'日付の枠をタップ＝選んだ班の規制をその日まとめて中止／解除。規制をタップ＝1件ずつ切り替え':S.md==='s'&&S.sd?'日付をタップすると、「'+[S.sd.route,S.sd.dir].filter(Boolean).join(' ')+'」の左右「'+S.sd.side+'」を設定／解除します（もう一度タップで解除）':S.md==='r'?'日付をタップすると、RCS済みのオン・オフを切り替えます（この工事）':'';
   $('#bCx').classList.toggle('p',S.md==='c');$('#bSd').classList.toggle('p',S.md==='s');$('#bRc').classList.toggle('p',S.md==='r');$('#bMg').classList.toggle('p',!!S.merge);
-  ['bNd','bZs','bCx','bSd','bYs','bRc'].forEach(id=>{$('#'+id).hidden=S.ro||!!S.merge});
+  ['bNd','bZs','bCx','bSd','bYs','bRc','bZm'].forEach(id=>{$('#'+id).hidden=S.ro||!!S.merge});
   $('#mgs').innerHTML=S.merge?'<button type="button" class="chip on">合体表示中（'+S.merge.length+'工事）</button>':'';
   $('#sds').innerHTML=S.md==='s'&&S.sd?'<button type="button" class="chip on">'+esc([S.sd.route,S.sd.dir].filter(Boolean).join(' ')+'　'+S.sd.side)+'</button>':'';
   $('#cxs').innerHTML=S.md==='c'&&p?'<button type="button" class="chip'+(S.cxSel.length?'':' on')+'" data-t="">全班</button>'+(p.teams||[]).map(t=>{const on=S.cxSel.includes(t.id);return '<button type="button" class="chip'+(on?' on':'')+'" data-t="'+esc(t.id)+'" style="border-color:'+esc(t.color)+(on?';background:'+esc(t.color):'')+'">'+esc(t.name)+'</button>'}).join(''):'';document.body.dataset.v=S.view;$('#bVw').textContent=S.view==='week'?'月表示':'週表示';renderDay();renderWeek();updBar();
@@ -280,10 +342,10 @@ function card(p,x,i,k,full,pid){const t=teamOf(p,x.team),a=autoOf(p,x,k),ls=Stri
 function renderWeek(){
   const p=P(),el=$('#wk');if(document.body.dataset.v!=='week')return;const M=marksData();
   if(!p){el.innerHTML='<div class="empty">工事がありません。⚙から工事を追加してください。</div>';return}
-  const first=new Date(S.y,S.m,1),dim=new Date(S.y,S.m+1,0).getDate(),weeks=Math.ceil((first.getDay()+dim)/7),start=new Date(S.y,S.m,1-first.getDay()),today=ymd(new Date());let h='';
+  const first=new Date(S.y,S.m,1),dim=new Date(S.y,S.m+1,0).getDate(),weeks=Math.ceil((((first.getDay()+6)%7)+dim)/7),start=new Date(S.y,S.m,1-((first.getDay()+6)%7)),today=ymd(new Date());let h='';
   for(let w=0;w<weeks;w++){h+='<div class="wb">';
     for(let c=0;c<7;c++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+w*7+c),k=ymd(d);
-      h+='<div class="wd'+(d.getMonth()!==S.m?' o':'')+(k===today?' td':'')+(isNd(k)?' nd':'')+(isZs(k)?' zs':'')+'" data-d="'+k+'"><div class="wh'+(c===0?' su':c===6?' sa':'')+'">'+(d.getMonth()+1)+'/'+d.getDate()+'（'+WD[c]+'）'+markTags(k)+sdTag(k)+marksBtn(k,marksAt(k,M))+'</div>'+viewItems(k).map(o=>card(o.p,o.x,o.i,k,true,o.pid)).join('')+(S.ro||S.merge?'':'<div class="wr"><button type="button" class="wa" data-d="'+k+'">＋</button>'+(S.clip?'<button type="button" class="wp" data-d="'+k+'">貼付</button>':'')+'</div>')+'</div>'}
+      h+='<div class="wd'+(d.getMonth()!==S.m?' o':'')+(k===today?' td':'')+(k===S.sel?' sel':'')+(isNd(k)?' nd':'')+(isZs(k)?' zs':'')+'" data-d="'+k+'"><div class="wh'+(d.getDay()===0?' su':d.getDay()===6?' sa':'')+'">'+(d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）'+markTags(k)+sdTag(k)+marksBtn(k,marksAt(k,M))+'</div>'+viewItems(k).map(o=>card(o.p,o.x,o.i,k,true,o.pid)).join('')+(S.ro||S.merge?'':'<div class="wr"><button type="button" class="wa" data-d="'+k+'">＋</button>'+(S.clip?'<button type="button" class="wp" data-d="'+k+'">貼付</button>':'')+'</div>')+'</div>'}
     h+='</div>'}
   el.innerHTML=h;
 }
@@ -346,10 +408,6 @@ const CK=[['place','作業場所'],['gather','集合場所'],['content','作業�
 function openSet(){
   const p=P(),dlg=$('#dlg'),ro=S.ro;
   if(!p){if(!ro)newProject();return}
-  const sgk={route:'路線',dir:'方向',side:'左右',form:'規制形態',kp:'KP'};
-  const WN=['日','月','火','水','木','金','土'];
-  const sg=(g={},z={})=>{const base=g.time||z.time||'';return '<div class="sg">'+Object.keys(sgk).map(k=>'<label>'+sgk[k]+'<input data-s="'+k+'" value="'+esc(g[k]||'')+'"></label>').join('')+'<div style="grid-column:1/-1;font-size:12px;opacity:.8">曜日ごとの規制時間</div><div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px">'+WN.map((w,n)=>'<label style="font-size:12px">'+w+'<input data-w="'+n+'" value="'+esc((Array.isArray(g.wt)&&g.wt[n])||base)+'"></label>').join('')+'</div><button type="button" class="btn d" data-sgdel="1" style="grid-column:1/-1">この路線を削除</button></div>'};
-  const zr=(z={})=>'<div class="zr"><label style="grid-column:1/-1">番号<input data-k="no" value="'+esc(z.no||'')+'"></label><div class="sgs" style="grid-column:1/-1;display:flex;flex-direction:column;gap:6px">'+zsegs(z).map(g=>sg(g,z)).join('')+'</div><button type="button" class="btn" data-sgadd="1" style="grid-column:1/-1">＋路線を追加（複数路線の規制図）</button><button type="button" class="btn d" data-del="1" style="grid-column:1/-1">この規制図を削除</button></div>';
   const tr=(t={})=>'<div class="row" data-t="'+esc(t.id||uid())+'"><input data-k="name" value="'+esc(t.name||'')+'" placeholder="班名"><input type="color" data-k="color" value="'+esc(t.color||'#2e7d32')+'" style="flex:0 0 56px;padding:2px"><button type="button" class="ib" data-del="1" style="flex:0 0 auto;color:#c0392b">✕</button></div>';
   dlg.innerHTML='<div class="dl"><h3>設定</h3><fieldset id="fs" style="border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:10px"'+(ro?' disabled':'')+'>'
    +'<label>工事名<input id="sN" value="'+esc(p.name)+'"></label>'
@@ -357,29 +415,42 @@ function openSet(){
    +'<h4>規制班（色分け）</h4><div id="sR" style="display:flex;flex-direction:column;gap:6px">'+(p.rteams||[]).map(tr).join('')+'</div><button type="button" class="btn" id="aR" style="align-self:flex-start">＋規制班を追加</button>'
    +'<h4>現場メンバー（この工事・1行に1人）</h4><textarea id="sM" rows="4">'+esc((p.members||[]).join('\n'))+'</textarea>'
    +'<h4>候補（1行に1つ）</h4>'+CK.map(([k,l])=>'<label>'+l+'<textarea data-c="'+k+'" rows="2">'+esc((((p.cands||{})[k])||[]).join('\n'))+'</textarea></label>').join('')
-   +'<h4>規制図マスタ（路線が複数ある場合は「＋路線を追加」）</h4><div id="sZ" style="display:flex;flex-direction:column;gap:10px">'+(p.zumen||[]).map(zr).join('')+'</div><button type="button" class="btn" id="aZ" style="align-self:flex-start">＋規制図を追加</button>'
    +'<h4>ノー工事デー・0時抑制・中止（全工事共通）</h4><label>ノー工事デーの色<input type="color" id="sNd" value="'+esc(((S.settings.noday||{}).color)||'#fff176')+'" style="height:40px;padding:2px"></label><label>0時抑制の色<input type="color" id="sZc" value="'+esc(((S.settings.noday||{}).zcolor)||'#90caf9')+'" style="height:40px;padding:2px"></label><label>中止の帯の色<input type="color" id="sCx" value="'+esc(((S.settings.noday||{}).cxcolor)||'#e53935')+'" style="height:40px;padding:2px"></label>'
    +'</fieldset><div class="row" style="flex-wrap:wrap"><button type="button" class="btn" id="xE">書き出し</button>'+(ro?'':'<button type="button" class="btn" id="xI">取り込み</button><button type="button" class="btn" id="xP">＋工事を追加</button><button type="button" class="btn d" id="xD">この工事を削除</button>')+'<button type="button" class="btn" id="xA">全工事を一括表示</button><button type="button" class="btn" id="xO">ログアウト</button></div>'
    +'<div class="btns">'+(ro?'':'<button type="button" class="btn p" id="sS">保存</button>')+'<button type="button" class="btn" id="sX">閉じる</button></div></div>';
-  dlg.onclick=e=>{if(e.target.closest('#xA')){S.merge=Object.keys(S.projects);S.md='';dlg.close();render();return}const sd=e.target.closest('[data-sgdel]');if(sd){const g=sd.closest('.sg');if(g.parentElement.children.length>1)g.remove();else g.querySelectorAll('input').forEach(i=>i.value='');return}
-    const sa=e.target.closest('[data-sgadd]');if(sa){sa.closest('.zr').querySelector('.sgs').insertAdjacentHTML('beforeend',sg());return}
-    const b=e.target.closest('[data-del]');if(b){const r=b.closest('.zr,.row');r&&r.remove()}};
+  dlg.onclick=e=>{if(e.target.closest('#xA')){S.merge=Object.keys(S.projects);S.md='';dlg.close();render();return}
+    const b=e.target.closest('[data-del]');if(b){const r=b.closest('.row');r&&r.remove()}};
   $('#aT').onclick=()=>$('#sT').insertAdjacentHTML('beforeend',tr());
   $('#aR').onclick=()=>$('#sR').insertAdjacentHTML('beforeend',tr({color:'#8e24aa'}));
-  $('#aZ').onclick=()=>$('#sZ').insertAdjacentHTML('beforeend',zr());
   $('#sX').onclick=()=>dlg.close();$('#xE').onclick=exportJson;$('#xO').onclick=()=>firebase.auth().signOut().then(()=>location.reload());
   if(!ro){$('#xI').onclick=()=>$('#fi').click();$('#xP').onclick=()=>{dlg.close();newProject()};$('#xD').onclick=()=>{dlg.close();deleteProject()};
    $('#sS').onclick=()=>{
     const teams=[...$('#sT').children].map(r=>({id:r.dataset.t,name:r.querySelector('[data-k=name]').value.trim()||'班',color:r.querySelector('[data-k=color]').value}));
     const rteams=[...$('#sR').children].map(r=>({id:r.dataset.t,name:r.querySelector('[data-k=name]').value.trim()||'規制班',color:r.querySelector('[data-k=color]').value}));
     const cands={};dlg.querySelectorAll('[data-c]').forEach(t=>cands[t.dataset.c]=t.value.split('\n').map(s=>s.trim()).filter(Boolean));
-    const zumen=[...$('#sZ').children].map(r=>{const o={no:r.querySelector('[data-k=no]').value.trim()};
-      const segs=[...r.querySelectorAll('.sg')].map(g=>{const q={};g.querySelectorAll('[data-s]').forEach(i=>q[i.dataset.s]=i.value.trim());const w=[...g.querySelectorAll('[data-w]')].map(i=>i.value.trim());if(w.some(Boolean))q.wt=w;return q}).filter(q=>Object.values(q).some(Boolean));
-      o.segs=segs;const f=segs[0]||{};['route','dir','side','form','kp'].forEach(k=>o[k]=f[k]||'');return o}).filter(o=>o.no);
-    const np=Object.assign({},p,{name:$('#sN').value.trim()||p.name,teams:teams.length?teams:DEF_TEAMS,rteams,members:$('#sM').value.split('\n').map(s=>s.trim()).filter(Boolean),cands,zumen});
+    const np=Object.assign({},S.projects[S.pid]||p,{name:$('#sN').value.trim()||p.name,teams:teams.length?teams:DEF_TEAMS,rteams,members:$('#sM').value.split('\n').map(s=>s.trim()).filter(Boolean),cands});
     S.projects[S.pid]=np;fsSet('projects',S.pid,np);const nc=$('#sNd').value,zc=$('#sZc').value,cc=$('#sCx').value;S.settings.noday={color:nc,zcolor:zc,cxcolor:cc};fsSet('settings','noday',{color:nc,zcolor:zc,cxcolor:cc});dlg.close();render();toast('保存しました')}}
   dlg.showModal();
 }
+const SGK={route:'路線',dir:'方向',side:'左右',form:'規制形態',kp:'KP'},WN=['日','月','火','水','木','金','土'];
+function sgHtml(g,z){g=g||{};z=z||{};const base=g.time||z.time||'';return '<div class="sg">'+Object.keys(SGK).map(k=>'<label>'+SGK[k]+'<input data-s="'+k+'" value="'+esc(g[k]||'')+'"></label>').join('')+'<div style="grid-column:1/-1;font-size:12px;opacity:.8">曜日ごとの規制時間</div><div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px">'+WN.map((w,n)=>'<label style="font-size:12px">'+w+'<input data-w="'+n+'" value="'+esc((Array.isArray(g.wt)&&g.wt[n])||base)+'"></label>').join('')+'</div><button type="button" class="btn d" data-sgdel="1" style="grid-column:1/-1">この路線を削除</button></div>'}
+function zrHtml(z){z=z||{};return '<div class="zr"><label style="grid-column:1/-1">番号<input data-k="no" value="'+esc(z.no||'')+'"></label><div class="sgs" style="grid-column:1/-1;display:flex;flex-direction:column;gap:6px">'+zsegs(z).map(g=>sgHtml(g,z)).join('')+'</div><button type="button" class="btn" data-sgadd="1" style="grid-column:1/-1">＋路線を追加（複数路線の規制図）</button><button type="button" class="btn d" data-del="1" style="grid-column:1/-1">この規制図を削除</button></div>'}
+function openZumen(){const p=P(),dlg=$('#dlg');if(!p||S.ro)return;
+  dlg.innerHTML='<div class="dl"><h3>規制図設定（'+esc(p.name)+'）</h3><div style="font-size:13px;opacity:.8">規制図の番号と、路線ごとの方向・左右・規制形態・KP・曜日ごとの規制時間を設定します。路線が複数ある規制図は「＋路線を追加」で増やします。</div>'
+   +'<div id="sZ" style="display:flex;flex-direction:column;gap:10px">'+(p.zumen||[]).map(zrHtml).join('')+'</div><button type="button" class="btn" id="aZ" style="align-self:flex-start">＋規制図を追加</button>'
+   +'<div class="btns"><button type="button" class="btn p" id="zS">保存</button><button type="button" class="btn" id="zX">閉じる</button></div></div>';
+  dlg.onclick=e=>{const sd=e.target.closest('[data-sgdel]');if(sd){const g=sd.closest('.sg');if(g.parentElement.children.length>1)g.remove();else g.querySelectorAll('input').forEach(i=>i.value='');return}
+    const sa=e.target.closest('[data-sgadd]');if(sa){sa.closest('.zr').querySelector('.sgs').insertAdjacentHTML('beforeend',sgHtml());return}
+    const b=e.target.closest('[data-del]');if(b){const r=b.closest('.zr');r&&r.remove()}};
+  $('#aZ').onclick=()=>$('#sZ').insertAdjacentHTML('beforeend',zrHtml());
+  $('#zX').onclick=()=>dlg.close();
+  $('#zS').onclick=()=>{const zumen=[...$('#sZ').children].map(r=>{const o={no:r.querySelector('[data-k=no]').value.trim()};
+      const segs=[...r.querySelectorAll('.sg')].map(g=>{const q={};g.querySelectorAll('[data-s]').forEach(i=>q[i.dataset.s]=i.value.trim());const w=[...g.querySelectorAll('[data-w]')].map(i=>i.value.trim());if(w.some(Boolean))q.wt=w;return q}).filter(q=>Object.values(q).some(Boolean));
+      o.segs=segs;const f=segs[0]||{};['route','dir','side','form','kp'].forEach(k=>o[k]=f[k]||'');return o}).filter(o=>o.no);
+    S.projects[S.pid]=Object.assign({},S.projects[S.pid]||p,{zumen});
+    if(S.db)S.db.collection('projects').doc(S.pid).update({zumen}).catch(e=>toast('保存できません（'+(e.code||'エラー')+'）'));
+    dlg.close();render();toast('保存しました')};
+  if(!dlg.open)dlg.showModal()}
 function newProject(){const n=prompt('工事名を入力してください');if(!n)return;const id='p'+uid();
   const o={name:n.trim(),order:Object.keys(S.projects).length,teams:DEF_TEAMS,rteams:[],members:[],cands:{},zumen:[]};S.projects[id]=o;S.pid=id;fsSet('projects',id,o);render()}
 function deleteProject(){const p=P();if(!p||S.ro)return;
@@ -479,10 +550,10 @@ function init(){
       if(S.md==='r'){if(w&&!e.target.closest('.wa,.wp'))rcsSet(w.dataset.d);return}
       if(S.md==='c'){if(it)cxItem(it.dataset.d,+it.dataset.i);else if(w&&!e.target.closest('.wa,.wp'))cxDay(w.dataset.d);return}
       if(w)toggleNd(w.dataset.d);return}
-    const b=e.target.closest('.it,.wa,.wp');if(!b)return;
+    const b=e.target.closest('.it,.wa,.wp');if(!b){const w=e.target.closest('.wd');if(w){S.sel=w.dataset.d;document.querySelectorAll('.wd.sel').forEach(n=>n.classList.remove('sel'));w.classList.add('sel')}return}
     if(b.classList.contains('wp'))return pasteTo(b.dataset.d);
     S.sel=b.dataset.d;useP(b);b.classList.contains('wa')?openEdit(-1):openEdit(+b.dataset.i)};
-  $('#bNd').onclick=()=>{S.md=S.md==='nd'?'':'nd';render()};$('#bZs').onclick=()=>{S.md=S.md==='z'?'':'z';render()};$('#bCx').onclick=()=>{S.md=S.md==='c'?'':'c';render()};$('#bYs').onclick=openYs;$('#bRc').onclick=()=>{S.md=S.md==='r'?'':'r';render()};$('#bMg').onclick=openMg;$('#mgs').onclick=openMg;$('#bSd').onclick=()=>{if(S.md==='s'){S.md='';render()}else openSd()};$('#sds').onclick=openSd;
+  $('#bNd').onclick=()=>{S.md=S.md==='nd'?'':'nd';render()};$('#bZs').onclick=()=>{S.md=S.md==='z'?'':'z';render()};$('#bCx').onclick=()=>{S.md=S.md==='c'?'':'c';render()};$('#bYs').onclick=openYs;$('#bRc').onclick=()=>{S.md=S.md==='r'?'':'r';render()};$('#bMg').onclick=openMg;$('#bZm').onclick=openZumen;$('#bPr').onclick=openPrint;$('#mgs').onclick=openMg;$('#bSd').onclick=()=>{if(S.md==='s'){S.md='';render()}else openSd()};$('#sds').onclick=openSd;
   $('#cxs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t,p=P();if(!t)S.cxSel=[];else{S.cxSel=S.cxSel.includes(t)?S.cxSel.filter(x=>x!==t):[...S.cxSel,t];if(p&&S.cxSel.length>=(p.teams||[]).length)S.cxSel=[]}render()};
   $('#bar').onclick=e=>{const id=e.target.id;if(id==='bClr'){S.clip=null;render()}else if(id==='bUn')undoOp()};
   $('#wk').addEventListener('mouseover',e=>{const w=e.target.closest('.wd'),c=e.target.closest('.it');S.hov=w?{d:w.dataset.d,i:c?+c.dataset.i:null}:null});
@@ -495,7 +566,7 @@ function init(){
     if(k==='c'&&S.hov&&S.hov.i!=null){e.preventDefault();copyItem(S.hov.d,S.hov.i)}
     else if(k==='v'&&S.hov&&S.clip){e.preventDefault();pasteTo(S.hov.d)}
     else if(k==='z'&&S.undoOp){e.preventDefault();undoOp()}});
-  $('#bVw').onclick=()=>{S.view=S.view==='week'?'month':'week';try{localStorage.setItem('kc_view',S.view)}catch(x){}render()};
+  $('#bVw').onclick=()=>{S.view=S.view==='week'?'month':'week';render()};
   $('#sP').onchange=e=>{S.pid=e.target.value;try{localStorage.setItem('kc_pid',S.pid)}catch(x){}render()};
   const mv=n=>{const d=new Date(S.y,S.m+n,1);S.y=d.getFullYear();S.m=d.getMonth();render()};
   $('#bPv').onclick=()=>mv(-1);$('#bNx').onclick=()=>mv(1);$('#bTd').onclick=()=>{const t=new Date();S.y=t.getFullYear();S.m=t.getMonth();S.sel=ymd(t);render()};
