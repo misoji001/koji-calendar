@@ -28,7 +28,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #day{flex:1;min-height:0;overflow:auto;border-top:2px solid var(--ln);background:var(--pn);padding-bottom:env(safe-area-inset-bottom,0px)}
 #day h3{margin:0;padding:8px 12px;font-size:14px;background:var(--bg);position:sticky;top:0;border-bottom:1px solid var(--ln)}
 .it{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--ln);border-left:6px solid var(--tc,#999);background:transparent;padding:10px 12px;cursor:pointer}
-.it b{font-weight:600}.it small{color:var(--ink2)}.it .m{margin-top:2px;color:var(--ink2);font-size:13px}
+.it .m.zl{color:inherit}.it b{font-weight:600}.it small{color:var(--ink2)}.it .m{margin-top:2px;color:var(--ink2);font-size:13px}
 .tag{display:inline-block;color:#fff;border-radius:4px;padding:0 6px;font-size:12px;margin-right:6px;background:var(--tc,#999)}
 .add{margin:12px;padding:10px 16px;border:1px dashed var(--g);border-radius:8px;background:transparent;color:var(--g);cursor:pointer}
 .empty{padding:16px;color:var(--ink2);text-align:center}
@@ -337,10 +337,10 @@ function fmtTime(t){const m=String(t||'').match(/^\s*(\d{1,2}):?(\d{2})\s*[-～~
 function card(p,x,i,k,full,pid){const t=teamOf(p,x.team),a=autoOf(p,x,k),ls=String(x.content||'').split('\n').map(s=>s.trimEnd()),
   body=full?ls.join('\n').replace(/^\n+|\n+$/g,''):ls.filter(s=>s.trim()).slice(0,2).join('\n'),
   rt=rteamOf(p,x.rteam),rtTag=rt?'<span class="tag" style="--tc:'+esc(rt.color)+'">'+esc(rt.name)+'</span>':'',
-  rows=a.hit?a.items.map(z=>[z.first?z.no:'',z.multi?z.line:'',z.kp?'KP '+z.kp:'',fmtTime(z.time)].filter(Boolean).join('　')):[[zlist(x).join('、'),a.kp?'KP '+a.kp:'',fmtTime(a.time)].filter(Boolean).join('　')],
-  subH=rows.map((r,n)=>(r||(n===0&&rtTag))?'<div class="m">'+(n===0?rtTag:'')+esc(r)+'</div>':'').join(''),
+  rows=a.hit?a.items.map(z=>[z.first?z.no:'',z.line,z.kp?'KP '+z.kp:'',fmtTime(z.time)].filter(Boolean).join('　')):[[zlist(x).join('、'),a.kp?'KP '+a.kp:'',fmtTime(a.time)].filter(Boolean).join('　')],
+  subH=rows.map((r,n)=>(r||(n===0&&rtTag))?'<div class="m'+(a.hit?' zl':'')+'">'+(n===0?rtTag:'')+esc(r)+'</div>':'').join(''),
   gr=[x.gt,x.gp].filter(Boolean).join('　');
-  return '<button type="button" class="it'+(x.cx?' cx':'')+'" data-i="'+i+'" data-d="'+k+'" data-p="'+esc(pid||S.pid)+'" style="--tc:'+esc(t.color)+'">'+(gr?'<div class="gr">集合　'+esc(gr)+'</div>':'')+pnTag(pid)+'<span class="tag">'+esc(t.name)+'</span>'+(x.cx?'<span class="tag" style="--tc:var(--cx)">中止</span>':'')+'<b>'+esc(a.line||zlist(x).join('、')||'（規制未設定）')+'</b>'+subH
+  return '<button type="button" class="it'+(x.cx?' cx':'')+'" data-i="'+i+'" data-d="'+k+'" data-p="'+esc(pid||S.pid)+'" style="--tc:'+esc(t.color)+'">'+(gr?'<div class="gr">集合　'+esc(gr)+'</div>':'')+pnTag(pid)+'<span class="tag">'+esc(t.name)+'</span>'+(x.cx?'<span class="tag" style="--tc:var(--cx)">中止</span>':'')+(a.hit?'':'<b>'+esc(a.line||zlist(x).join('、')||'（規制未設定）')+'</b>')+subH
    +(x.place?'<div class="m">📍'+esc(x.place)+'</div>':'')+(body?'<div style="white-space:pre-wrap">'+esc(body)+'</div>':'')+((x.members||[]).length?'<div class="m">👷 '+esc(x.members.join('、'))+'</div>':'')+'</button>'}
 function renderWeek(){
   const p=P(),el=$('#wk');if(document.body.dataset.v!=='week')return;const M=marksData();
@@ -520,7 +520,7 @@ function hDiff(pid,date,before,after){const p=S.projects[pid],out=[],key=(x,i)=>
   return out}
 const H={pid:'',from:'',to:'',n:100};
 const hMd=k=>{const d=new Date(k+'T00:00:00');return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）'};
-function hRows(){let all=[];Object.keys(S.noday).forEach(id=>{if(id.indexOf('h_')===0)all=all.concat(Object.values((S.noday[id]||{}).e||{}))});
+function hRows(){let all=[];Object.keys(S.noday).forEach(id=>{if(id.indexOf('h_')===0)Object.entries((S.noday[id]||{}).e||{}).forEach(([key,v])=>all.push(Object.assign({doc:id,key},v)))});
   return all.filter(o=>{const k=ymd(new Date(o.at));return(!H.pid||o.pid===H.pid)&&(!H.from||k>=H.from)&&(!H.to||k<=H.to)}).sort((a,b)=>b.at-a.at)}
 const hTime=o=>{const t=new Date(o.at);return(t.getMonth()+1)+'/'+t.getDate()+' '+pad(t.getHours())+':'+pad(t.getMinutes())};
 const hOp=o=>(HOP[o.op]||['変更'])[0]+(o.undo?'（元に戻す）':'');
@@ -530,6 +530,12 @@ function hPrint(){const all=hRows();if(!all.length)return toast('印刷する履
   el.innerHTML='<div class="prt-t">変更履歴　'+esc(H.pid?pn(H.pid):'全工事')+range+'　（'+all.length+'件）</div><table class="ph"><colgroup><col style="width:11%"><col style="width:9%"><col style="width:14%"><col style="width:13%"><col style="width:43%"><col style="width:10%"></colgroup><thead><tr><th>変更日時</th><th>操作</th><th>工事</th><th>予定日</th><th>予定・変更内容</th><th>変更した人</th></tr></thead><tbody>'
    +all.map(o=>'<tr><td>'+new Date(o.at).getFullYear()+'/'+hTime(o)+'</td><td>'+hOp(o)+'</td><td>'+esc(pn(o.pid)||o.pn||'')+'</td><td>'+(o.d?(o.from?hMd(o.from)+'\n→ ':'')+hMd(o.d):'')+'</td><td>'+esc(o.s||'')+(o.ch||[]).map(c=>'\n・'+esc(c[0]+'：'+(c[1]||'（空欄）')+' → '+(c[2]||'（空欄）'))).join('')+'</td><td>'+esc(o.by||'')+'</td></tr>').join('')+'</tbody></table>';
   window.onafterprint=()=>{const e=$('#prt');if(e)e.remove()};setTimeout(()=>window.print(),150)}
+function hDel(list){if(S.ro)return;const by={};list.forEach(o=>(by[o.doc]=by[o.doc]||[]).push(o.key));
+  Object.entries(by).forEach(([id,keys])=>{const e=Object.assign({},(S.noday[id]||{}).e),del={};keys.forEach(k=>{delete e[k];if(S.db)del[k]=firebase.firestore.FieldValue.delete()});
+    /* 今日の分は他の端末が追記中かもしれないので、ドキュメントごとは消さない */
+    if(!Object.keys(e).length&&id!=='h_'+ymd(new Date())){delete S.noday[id];fsDel('noday',id)}
+    else{S.noday[id]={t:'h',e};if(S.db)S.db.collection('noday').doc(id).set({e:del},{merge:true}).catch(x=>toast('削除できません（'+(x.code||'エラー')+'）'))}});
+  hRefresh()}
 function hRefresh(){const el=$('#hL');if(!el)return;
   const all=hRows();
   let h='',last='';
@@ -537,12 +543,16 @@ function hRefresh(){const el=$('#hL');if(!el)return;
     if(day!==last){h+='<div class="hd">'+hMd(day)+' の変更</div>';last=day}
     h+='<div class="hi" style="--hc:'+op[1]+'">'+(o.by?'<span class="w">'+esc(o.by)+'</span>':'')+'<time>'+hTime(o)+'</time><span class="tag">'+hOp(o)+'</span><b>'+esc(pn(o.pid)||o.pn||'')+'</b>'
      +(o.d?'<div class="s">予定日：'+(o.from?hMd(o.from)+' → ':'')+hMd(o.d)+'</div>':'')+'<div>'+esc(o.s||'')+'</div>'
-     +(o.ch?'<ul>'+o.ch.map(c=>'<li>'+esc(c[0])+'：<del>'+esc(c[1]||'（空欄）')+'</del> → <b>'+esc(c[2]||'（空欄）')+'</b></li>').join('')+'</ul>':'')+'</div>'});
+     +(o.ch?'<ul>'+o.ch.map(c=>'<li>'+esc(c[0])+'：<del>'+esc(c[1]||'（空欄）')+'</del> → <b>'+esc(c[2]||'（空欄）')+'</b></li>').join('')+'</ul>':'')+(S.ro?'':'<div style="text-align:right"><button type="button" class="btn d" data-hd="'+esc(o.doc+'|'+o.key)+'" style="padding:2px 10px;font-size:12px">削除</button></div>')+'</div>'});
   el.innerHTML=(h||'<div class="empty">履歴はありません</div>')+(all.length>H.n?'<button type="button" class="btn" id="hMore">さらに表示（残り'+(all.length-H.n)+'件）</button>':'');
+  el.onclick=e=>{const b=e.target.closest('[data-hd]');if(!b)return;const o=all.find(x=>x.doc+'|'+x.key===b.dataset.hd);
+    if(o&&confirm(hTime(o)+' の「'+hOp(o)+'」の履歴を削除しますか？\n（カレンダーの予定は変わりません）'))hDel([o])};
+  const da=$('#hDa');if(da){da.disabled=!all.length;da.textContent='表示条件の履歴を一括削除（'+all.length+'件）'}
   const m=$('#hMore');if(m)m.onclick=()=>{H.n+=100;hRefresh()}}
 function openHist(){const dlg=$('#dlg'),ps=Object.entries(S.projects).sort((a,b)=>(a[1].order||0)-(b[1].order||0));H.pid=H.from=H.to='';H.n=100;
-  dlg.innerHTML='<div class="dl"><h3>変更履歴</h3><label>工事<select id="hP"><option value="">全工事</option>'+ps.map(([id,p])=>'<option value="'+esc(id)+'">'+esc(p.name)+'</option>').join('')+'</select></label><div class="row"><label>変更日（から）<input type="date" id="hF"></label><label>変更日（まで）<input type="date" id="hT"></label></div><div id="hL" style="display:flex;flex-direction:column;gap:6px"></div><div class="btns"><button type="button" class="btn p" id="hPr">印刷</button><button type="button" class="btn" id="hX">閉じる</button></div></div>';
+  dlg.innerHTML='<div class="dl"><h3>変更履歴</h3><label>工事<select id="hP"><option value="">全工事</option>'+ps.map(([id,p])=>'<option value="'+esc(id)+'">'+esc(p.name)+'</option>').join('')+'</select></label><div class="row"><label>変更日（から）<input type="date" id="hF"></label><label>変更日（まで）<input type="date" id="hT"></label></div><div id="hL" style="display:flex;flex-direction:column;gap:6px"></div>'+(S.ro?'':'<button type="button" class="btn d" id="hDa" style="align-self:flex-start"></button>')+'<div class="btns"><button type="button" class="btn p" id="hPr">印刷</button><button type="button" class="btn" id="hX">閉じる</button></div></div>';
   dlg.onclick=null;$('#hP').onchange=e=>{H.pid=e.target.value;H.n=100;hRefresh()};$('#hX').onclick=()=>dlg.close();$('#hPr').onclick=hPrint;
+  if(!S.ro)$('#hDa').onclick=()=>{const l=hRows();if(l.length&&confirm((H.pid?pn(H.pid):'全工事')+(H.from||H.to?'（指定した期間）':'（全期間）')+'の履歴 '+l.length+'件を削除しますか？\n元に戻せません。カレンダーの予定は変わりません。'))hDel(l)};
   $('#hF').onchange=e=>{H.from=e.target.value;H.n=100;hRefresh()};$('#hT').onchange=e=>{H.to=e.target.value;H.n=100;hRefresh()};
   hRefresh();if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 /* ---------- 週表示：コピー・移動・貼り付け ---------- */
