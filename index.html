@@ -120,7 +120,8 @@ function fsSet(col,id,data){if(!S.db)return;return S.db.collection(col).doc(id).
 function fsDel(col,id){if(!S.db)return;return S.db.collection(col).doc(id).delete().catch(e=>toast('削除できません（'+(e.code||'エラー')+'）'))}
 function zlist(it){return Array.isArray(it.zumens)?it.zumens.filter(Boolean):(it.zumen?[it.zumen]:[])}
 function segTime(z,g,k){const w=k&&Array.isArray(g.wt)?g.wt[new Date(k+'T00:00:00').getDay()]:'';return w||g.time||z.time||''}
-function autoOf(p,it,k){const zl=zlist(it),ov=(n,m)=>{if(Array.isArray(it.zsts)&&Array.isArray(it.zsts[n]))return it.zsts[n][m]||'';return(Array.isArray(it.zts)?it.zts[n]:(n===0?it.time:''))||''};
+function zst(it,n){const v=Array.isArray(it.zsts)?it.zsts[n]:null;return Array.isArray(v)?v:(v&&Array.isArray(v.s)?v.s:null)}
+function autoOf(p,it,k){const zl=zlist(it),ov=(n,m)=>{const q=zst(it,n);if(q)return q[m]||'';return(Array.isArray(it.zts)?it.zts[n]:(n===0?it.time:''))||''};
   const zs=zl.map((no,n)=>({z:((p&&p.zumen)||[]).find(x=>x.no&&x.no===no),n})).filter(o=>o.z);
   if(zs.length){const u=a=>[...new Set(a.filter(Boolean))],items=[];
     zs.forEach(({z,n})=>zsegs(z).forEach((g,m,arr)=>items.push({no:z.no,first:m===0,multi:arr.length>1,line:segLine(g),kp:g.kp||'',time:ov(n,m)||segTime(z,g,k),mt:segTime(z,g,k)})));
@@ -362,7 +363,7 @@ function openEdit(i){
   const zsel=zlist(it).length?zlist(it):[''];
   const zOf=v=>(p.zumen||[]).find(x=>x.no===v)||{no:v};
   const segMt=v=>{const z=zOf(v);return zsegs(z).map(g=>segTime(z,g,S.sel))};
-  const ovr=(n,m)=>{if(Array.isArray(it.zsts)&&Array.isArray(it.zsts[n]))return it.zsts[n][m]||'';return(Array.isArray(it.zts)?it.zts[n]:(n===0?it.time:''))||''};
+  const ovr=(n,m)=>{const q=zst(it,n);if(q)return q[m]||'';return(Array.isArray(it.zts)?it.zts[n]:(n===0?it.time:''))||''};
   const zt=zsel.map((v,n)=>segMt(v).map((mt,m)=>ovr(n,m)||mt)),ztD=zsel.map((v,n)=>segMt(v).map((mt,m)=>!!ovr(n,m)));
   const ysD=ysNear(ysAll(),S.sel),sdD=sdOn(S.sel);
   const zopt=v=>{const zl=(p.zumen||[]).slice();if(v&&!zl.some(z=>z.no===v))zl.push({no:v});return '<option value="">（なし・手入力）</option>'+zl.map(z=>{const hit=ysD.filter(r=>ysBlock(r,z,S.sel)),sh=sdBlock(sdD,z)?sdD.filter(r=>!r.adj):[],blk=hit.length>0||sh.length>0;
@@ -394,7 +395,7 @@ function openEdit(i){
   $('#cC').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;const t=$('#eC');t.value=(t.value?t.value+'\n':'')+v};
   $('#eX').onclick=()=>dlg.close();
   if(!ro){$('#eS').onclick=()=>{
-    const z=[],zsts=[];zs.forEach((v,n)=>{if(!v)return;z.push(v);zsts.push(segMt(v).map((mt,m)=>{const t=String((zt[n]||[])[m]||'').trim();return t===mt?'':t}))});const a=autoOf(p,{zumens:z},S.sel);
+    const z=[],zsts=[];zs.forEach((v,n)=>{if(!v)return;z.push(v);zsts.push({s:segMt(v).map((mt,m)=>{const t=String((zt[n]||[])[m]||'').trim();return t===mt?'':t})})});const a=autoOf(p,{zumens:z},S.sel);
     const n={id:it.id||uid(),team:$('#eT').value,rteam:$('#eR').value,gp:$('#eGp').value.trim(),gt:$('#eGt').value.trim(),zumens:z,zsts,zumen:z[0]||'',time:'',cx:!!it.cx,man:a.hit?{}:{line:$('#mL').value.trim(),kp:$('#mK').value.trim(),time:$('#mT').value.trim()},place:$('#eP').value.trim(),content:$('#eC').value,members:[...sel]};
     const oid=i>=0?(day.items[i]||{}).id:null;
     dayMerge(key,S.sel,items=>{let k=oid?items.findIndex(x=>x.id===oid):(i>=0&&i<items.length?i:-1);k>=0?items[k]=n:items.push(n);return items});
@@ -505,15 +506,15 @@ function hDesc(p,x,k){const a=autoOf(p,x,k),t=x.team?teamOf(p,x.team).name:'',rt
     '規制時間':a.hit?[...new Set(a.items.map(i=>fmtTime(i.time)).filter(Boolean))].join('、'):fmtTime(a.time),
     '作業場所':x.place||'','作業内容':String(x.content||'').trim(),'メンバー':[...(x.members||[])].sort().join('、')}}
 function hSum(d){return cut([d['班'],d['規制']||d['規制図']||'（規制未設定）',d['KP']?'KP '+d['KP']:'',d['規制時間'],d['作業場所'],String(d['作業内容']).split('\n')[0]].filter(Boolean).join('　'))}
-function hLog(list){if(!list.length)return;const now=new Date(),id='h_'+ymd(now),u=(S.db&&firebase.auth().currentUser)||{},by=u.displayName||u.email||'',e={};
+function hLog(list){if(!list.length)return;try{const now=new Date(),id='h_'+ymd(now),u=(S.db&&firebase.auth().currentUser)||{},by=u.displayName||u.email||'',e={};
   list.forEach((o,n)=>e[uid()+n]=Object.assign({at:now.getTime(),by},o));
   const old=S.noday[id]||{};S.noday[id]={t:'h',e:Object.assign({},old.e,e)};
-  if(S.db)S.db.collection('noday').doc(id).set({t:'h',e},{merge:true}).catch(x=>toast('履歴を保存できません（'+(x.code||'エラー')+'）'))}
+  if(S.db)S.db.collection('noday').doc(id).set({t:'h',e},{merge:true}).catch(x=>toast('履歴を保存できません（'+(x.code||'エラー')+'）'))}catch(x){console.error(x);toast('履歴を保存できません')}}
 function hEntry(op,pid,date,item,extra){return Object.assign({op,pid,pn:pn(pid),d:date,s:hSum(hDesc(S.projects[pid],item,date))},extra)}
 /* 変更前後の一覧を比べて、追加・削除・中止・内容変更を作る */
 function hDiff(pid,date,before,after){const p=S.projects[pid],out=[],key=(x,i)=>x.id||'#'+i,B=new Map(before.map((x,i)=>[key(x,i),x])),seen=new Set();
   after.forEach((x,i)=>{const k=key(x,i),o=B.get(k);if(!o){out.push(hEntry('add',pid,date,x));return}seen.add(k);
-    const a=hDesc(p,o,date),b=hDesc(p,x,date),ch=Object.keys(b).filter(f=>a[f]!==b[f]).map(f=>[f,cut(a[f]),cut(b[f])]);
+    const a=hDesc(p,o,date),b=hDesc(p,x,date),ch=Object.keys(b).filter(f=>a[f]!==b[f]).map(f=>({f,a:cut(a[f]),b:cut(b[f])}));
     if(!!o.cx!==!!x.cx)out.push(hEntry(x.cx?'cx':'uncx',pid,date,x));
     if(ch.length)out.push(hEntry('edit',pid,date,x,{ch}))});
   B.forEach((o,k)=>{if(!seen.has(k))out.push(hEntry('del',pid,date,o))});
@@ -528,7 +529,7 @@ function hPrint(){const all=hRows();if(!all.length)return toast('印刷する履
   let el=$('#prt');if(el)el.remove();el=document.createElement('div');el.id='prt';document.body.appendChild(el);
   const range=H.from||H.to?'　変更日：'+(H.from?hMd(H.from):'')+'～'+(H.to?hMd(H.to):''):'';
   el.innerHTML='<div class="prt-t">変更履歴　'+esc(H.pid?pn(H.pid):'全工事')+range+'　（'+all.length+'件）</div><table class="ph"><colgroup><col style="width:11%"><col style="width:9%"><col style="width:14%"><col style="width:13%"><col style="width:43%"><col style="width:10%"></colgroup><thead><tr><th>変更日時</th><th>操作</th><th>工事</th><th>予定日</th><th>予定・変更内容</th><th>変更した人</th></tr></thead><tbody>'
-   +all.map(o=>'<tr><td>'+new Date(o.at).getFullYear()+'/'+hTime(o)+'</td><td>'+hOp(o)+'</td><td>'+esc(pn(o.pid)||o.pn||'')+'</td><td>'+(o.d?(o.from?hMd(o.from)+'\n→ ':'')+hMd(o.d):'')+'</td><td>'+esc(o.s||'')+(o.ch||[]).map(c=>'\n・'+esc(c[0]+'：'+(c[1]||'（空欄）')+' → '+(c[2]||'（空欄）'))).join('')+'</td><td>'+esc(o.by||'')+'</td></tr>').join('')+'</tbody></table>';
+   +all.map(o=>'<tr><td>'+new Date(o.at).getFullYear()+'/'+hTime(o)+'</td><td>'+hOp(o)+'</td><td>'+esc(pn(o.pid)||o.pn||'')+'</td><td>'+(o.d?(o.from?hMd(o.from)+'\n→ ':'')+hMd(o.d):'')+'</td><td>'+esc(o.s||'')+(o.ch||[]).map(c=>'\n・'+esc(c.f+'：'+(c.a||'（空欄）')+' → '+(c.b||'（空欄）'))).join('')+'</td><td>'+esc(o.by||'')+'</td></tr>').join('')+'</tbody></table>';
   window.onafterprint=()=>{const e=$('#prt');if(e)e.remove()};setTimeout(()=>window.print(),150)}
 function hDel(list){if(S.ro)return;const by={};list.forEach(o=>(by[o.doc]=by[o.doc]||[]).push(o.key));
   Object.entries(by).forEach(([id,keys])=>{const e=Object.assign({},(S.noday[id]||{}).e),del={};keys.forEach(k=>{delete e[k];if(S.db)del[k]=firebase.firestore.FieldValue.delete()});
@@ -543,7 +544,7 @@ function hRefresh(){const el=$('#hL');if(!el)return;
     if(day!==last){h+='<div class="hd">'+hMd(day)+' の変更</div>';last=day}
     h+='<div class="hi" style="--hc:'+op[1]+'">'+(o.by?'<span class="w">'+esc(o.by)+'</span>':'')+'<time>'+hTime(o)+'</time><span class="tag">'+hOp(o)+'</span><b>'+esc(pn(o.pid)||o.pn||'')+'</b>'
      +(o.d?'<div class="s">予定日：'+(o.from?hMd(o.from)+' → ':'')+hMd(o.d)+'</div>':'')+'<div>'+esc(o.s||'')+'</div>'
-     +(o.ch?'<ul>'+o.ch.map(c=>'<li>'+esc(c[0])+'：<del>'+esc(c[1]||'（空欄）')+'</del> → <b>'+esc(c[2]||'（空欄）')+'</b></li>').join('')+'</ul>':'')+(S.ro?'':'<div style="text-align:right"><button type="button" class="btn d" data-hd="'+esc(o.doc+'|'+o.key)+'" style="padding:2px 10px;font-size:12px">削除</button></div>')+'</div>'});
+     +(o.ch?'<ul>'+o.ch.map(c=>'<li>'+esc(c.f)+'：<del>'+esc(c.a||'（空欄）')+'</del> → <b>'+esc(c.b||'（空欄）')+'</b></li>').join('')+'</ul>':'')+(S.ro?'':'<div style="text-align:right"><button type="button" class="btn d" data-hd="'+esc(o.doc+'|'+o.key)+'" style="padding:2px 10px;font-size:12px">削除</button></div>')+'</div>'});
   el.innerHTML=(h||'<div class="empty">履歴はありません</div>')+(all.length>H.n?'<button type="button" class="btn" id="hMore">さらに表示（残り'+(all.length-H.n)+'件）</button>':'');
   el.onclick=e=>{const b=e.target.closest('[data-hd]');if(!b)return;const o=all.find(x=>x.doc+'|'+x.key===b.dataset.hd);
     if(o&&confirm(hTime(o)+' の「'+hOp(o)+'」の履歴を削除しますか？\n（カレンダーの予定は変わりません）'))hDel([o])};
