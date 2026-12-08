@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>工事カレンダー</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<style>
+:root{--g:#2e7d32;--gl:#edf7e3;--bg:#fafafa;--pn:#fff;--ink:#333;--ink2:#777;--ln:#e4e4e4;--sun:#d0645a;--sat:#5b8fc0}
+@media(prefers-color-scheme:dark){:root{--gl:#25381f;--bg:#161816;--pn:#1f221f;--ink:#e8e8e8;--ink2:#9a9a9a;--ln:#33363a}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:15px/1.4 -apple-system,"Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+button,input,select,textarea{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--ln);background:var(--bg)}
+header select{max-width:36vw;border:0;background:transparent;font-weight:600;color:var(--g)}
+header .t{flex:1;text-align:center;font-size:18px;font-weight:600}
+@media(max-width:480px){.ib{padding:4px 4px!important}header{gap:2px}}
+.ib{border:0;background:transparent;color:var(--g);font-size:20px;padding:4px 8px;cursor:pointer}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+#cal{flex:0 0 46%;display:flex;flex-direction:column;min-height:0}
+.dow{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;color:var(--ink2);padding:4px 0;border-bottom:1px solid var(--ln)}
+#grid{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:1fr;min-height:0}
+.c{border:0;border-bottom:1px solid var(--ln);background:transparent;display:flex;flex-direction:column;align-items:center;padding:4px 0;cursor:pointer;font-size:18px}
+.c.o{opacity:.4}.c.su{color:var(--sun)}.c.sa{color:var(--sat)}
+.c.sel{background:var(--gl);outline:2px solid var(--ln);outline-offset:-2px;font-weight:700}
+.c.td .n{border-bottom:2px solid var(--g)}
+.dots{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap;justify-content:center}.dots i{width:8px;height:8px;border-radius:50%}
+#day{flex:1;min-height:0;overflow:auto;border-top:2px solid var(--ln);background:var(--pn);padding-bottom:env(safe-area-inset-bottom,0px)}
+#day h3{margin:0;padding:8px 12px;font-size:14px;background:var(--bg);position:sticky;top:0;border-bottom:1px solid var(--ln)}
+.it{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--ln);border-left:6px solid var(--tc,#999);background:transparent;padding:10px 12px;cursor:pointer}
+.it b{font-weight:600}.it small{color:var(--ink2)}.it .m{margin-top:2px;color:var(--ink2);font-size:13px}
+.tag{display:inline-block;color:#fff;border-radius:4px;padding:0 6px;font-size:12px;margin-right:6px;background:var(--tc,#999)}
+.add{margin:12px;padding:10px 16px;border:1px dashed var(--g);border-radius:8px;background:transparent;color:var(--g);cursor:pointer}
+.empty{padding:16px;color:var(--ink2);text-align:center}
+#wk{display:none;flex:1;min-height:0;overflow:auto;background:var(--pn)}
+body[data-v=week] #cal,body[data-v=week] #day{display:none}body[data-v=week] #wk{display:block}
+.wb{display:grid;grid-template-columns:repeat(7,minmax(150px,1fr));min-width:1050px;border-bottom:3px solid var(--ln)}
+.wd{border-right:1px solid var(--ln);min-height:120px}.wd.o{opacity:.45}
+.wh{padding:4px 8px;font-size:13px;font-weight:600;background:var(--bg);border-bottom:1px solid var(--ln);position:sticky;top:0}.wh.su{color:var(--sun)}.wh.sa{color:var(--sat)}.wd.td .wh{box-shadow:inset 0 -2px var(--g)}
+.wd .it{padding:6px 8px;font-size:13px}.wa{width:100%;border:0;background:transparent;color:var(--g);padding:6px;cursor:pointer}
+#tb{display:flex;gap:8px;align-items:center;padding:5px 10px;border-bottom:1px solid var(--ln);flex-wrap:wrap}#tb .btn{padding:4px 10px;font-size:13px}#tb .btn.p{background:var(--g);color:#fff}#ndh{font-size:12px;color:var(--ink2)}
+.c.nd{background:var(--nd);color:#333}.c.zs{background:var(--zc);color:#333}.c.nd.zs{background:linear-gradient(90deg,var(--nd) 50%,var(--zc) 50%)}.c.nd.sel,.c.zs.sel{outline:2px solid var(--g);outline-offset:-2px}
+.wd.nd,.wd.nd .wh{background:var(--nd);color:#333}.wd.zs,.wd.zs .wh{background:var(--zc);color:#333}.wd.nd.zs,.wd.nd.zs .wh{background:linear-gradient(90deg,var(--nd) 50%,var(--zc) 50%);color:#333}
+.tag.mkn,.tag.mkz{color:#333;border:1px solid rgba(0,0,0,.3);font-weight:600;font-size:11px;margin:0 0 0 6px;white-space:nowrap}.tag.mkn{background:var(--nd)}.tag.mkz{background:var(--zc)}
+.m .tag{font-size:11px;margin-right:6px}.gr{font-size:13px;font-weight:600;margin-bottom:3px}
+.c{position:relative;overflow:hidden}.it{position:relative;overflow:hidden}
+.c.cx::after,.it.cx::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.8;background:linear-gradient(to top right,transparent calc(50% - 5px),var(--cx) calc(50% - 5px),var(--cx) calc(50% + 5px),transparent calc(50% + 5px))}
+.dots i.x{opacity:.3}.dots i.y{background:#607d8b;border-radius:2px}.dots i.s{background:#1565c0;border-radius:2px}.sdm{position:absolute;right:3px;bottom:2px;font-weight:700;font-size:13px;color:#1565c0;background:rgba(21,101,192,.14);border-radius:4px;padding:0 4px;pointer-events:none}
+.ys{background:rgba(120,144,156,.2);border-left:4px solid #607d8b;border-radius:6px;padding:5px 8px;margin:4px 0;font-size:12px;color:var(--ink)}.ys b{font-size:13px;margin-left:4px}.adb{display:inline-block;background:rgba(239,108,0,.16);border:1px solid #ef6c00;border-radius:6px;padding:1px 8px;font-size:12px;margin:3px 4px 3px 0;color:var(--ink);cursor:pointer}.rcs{display:inline-block;background:#2e7d32;color:#fff;border-radius:6px;padding:1px 8px;font-size:12px;margin:3px 4px 3px 0}
+.mks{position:absolute;left:24px;top:3px;display:flex;gap:2px;font-size:9px;line-height:1.3;pointer-events:none;overflow:hidden;max-width:calc(100% - 26px)}.mks u{text-decoration:none;border-radius:3px;padding:0 2px;background:rgba(21,101,192,.18);white-space:nowrap}.mks u.a{background:rgba(239,108,0,.28)}.mks u.r{background:#2e7d32;color:#fff}
+.sdb{display:inline-block;background:rgba(21,101,192,.14);border:1px solid #1565c0;border-radius:6px;padding:1px 8px;font-size:12px;margin:3px 4px 3px 0;color:var(--ink);cursor:pointer}.ysb{margin-right:4px;display:inline-block;background:rgba(120,144,156,.22);border:1px solid #607d8b;border-radius:6px;padding:1px 8px;font-size:12px;margin:3px 0;color:var(--ink);cursor:pointer}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:6px;border:1px dashed var(--ln);border-radius:8px;padding:6px}#cxs{display:inline-flex;gap:6px;flex-wrap:wrap}#cxs .chip{padding:2px 10px;font-size:13px}.wd.dt{outline:3px solid var(--g);outline-offset:-3px}
+.wd .it{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.wr{display:flex}.wr button{flex:1}.wp{border:0;background:transparent;color:#1565c0;cursor:pointer;padding:6px}
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:#333;color:#fff;border-radius:24px;padding:6px 8px 6px 14px;display:none;gap:8px;align-items:center;z-index:250;font-size:13px}#bar button{border:0;border-radius:14px;padding:4px 10px;background:#fff;color:#333;cursor:pointer}
+dialog{overflow-x:hidden}.dl{min-width:0;overflow-wrap:anywhere}fieldset{min-width:0}
+.dl input,.dl select,.dl textarea{width:100%;min-width:0;max-width:100%}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g2>label:first-child{grid-column:1/-1}
+.zr{display:grid;grid-template-columns:1fr 1fr;gap:6px;border:1px solid var(--ln);border-radius:8px;padding:8px}
+@media(min-width:900px) and (orientation:landscape){main{flex-direction:row}#cal{flex:0 0 55%}#day{border-top:0;border-left:2px solid var(--ln)}}
+dialog{width:min(600px,94vw);max-height:92dvh;border:0;border-radius:14px;padding:0;background:var(--pn);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dl{padding:16px;display:flex;flex-direction:column;gap:10px}.dl h3{margin:0}.dl h4{margin:10px 0 0;color:var(--g)}
+.dl label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--ink2)}
+.dl input,.dl select,.dl textarea{border:1px solid var(--ln);border-radius:8px;padding:8px;background:var(--bg);font-size:16px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1;min-width:0}
+.btn{border:1px solid var(--g);background:transparent;color:var(--g);border-radius:8px;padding:8px 14px;cursor:pointer}
+.btn.p{background:var(--g);color:#fff}.btn.d{border-color:#c0392b;color:#c0392b}
+.btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;position:sticky;bottom:0;background:var(--pn);padding:8px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid var(--ln);border-radius:16px;padding:4px 12px;background:transparent;cursor:pointer;font-size:14px}
+.chip.on{background:var(--g);border-color:var(--g);color:#fff}
+.auto{background:var(--gl);border-radius:8px;padding:8px;font-size:14px}
+.zt{overflow-x:auto}.zt table{border-collapse:collapse;min-width:560px}.zt td{padding:2px}.zt input{width:100%;font-size:14px;padding:5px}
+#login{position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+#login[hidden]{display:none}
+#login .box{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:28px 24px;max-width:360px;text-align:center}
+#toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#333;color:#fff;padding:8px 14px;border-radius:8px;display:none;z-index:300;font-size:14px}
+</style></head><body>
+<div id="login"><div class="box"><h2>工事カレンダー</h2><p>許可されたGoogleアカウントでログインしてください。</p><button class="btn p" id="bLogin" type="button">Googleでログイン</button><div id="lm" style="margin-top:12px;color:#c0392b;font-size:13px"></div></div></div>
+<header><select id="sP"></select><button class="ib" id="bPv" type="button">‹</button><span class="t" id="tt"></span><button class="ib" id="bNx" type="button">›</button><button class="ib" id="bTd" type="button" style="font-size:13px">今日</button><button class="ib" id="bSt" type="button">⚙</button></header>
+<div id="tb"><button class="btn" id="bVw" type="button"></button><button class="btn" id="bNd" type="button" hidden>ノー工事デー入力</button><button class="btn" id="bZs" type="button" hidden>0時抑制入力</button><button class="btn" id="bCx" type="button" hidden>中止入力</button><button class="btn" id="bRc" type="button" hidden>RCS入力</button><button class="btn" id="bSd" type="button" hidden>左右入力</button><span id="sds"></span><button class="btn" id="bYs" type="button" hidden>抑制情報</button><button class="btn" id="bMg" type="button">合体表示</button><span id="mgs"></span><span id="cxs"></span><span id="ndh"></span></div>
+<main><section id="cal"><div class="dow"><span style="color:var(--sun)">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span style="color:var(--sat)">土</span></div><div id="grid"></div></section>
+<section id="day"></section><section id="wk"></section></main>
+<dialog id="dlg"></dialog><input type="file" id="fi" accept=".json,application/json" hidden><div id="toast"></div>
+<div id="bar"></div><datalist id="dz"></datalist><datalist id="dp"></datalist><datalist id="dg"></datalist><datalist id="dr"></datalist><datalist id="dv"></datalist>
+<script>
+/* ====== Firebase設定（Firebaseコンソールの値） ====== */
+const FIREBASE_CONFIG={apiKey:'AIzaSyAG6-YlBtGoGHfzniE3I4z_BKCqQJqnYBc',authDomain:'koji-calendar.firebaseapp.com',projectId:'koji-calendar',appId:'1:76251711798:web:957160c24d5e17a79ecb97'};
+const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const WD=['日','月','火','水','木','金','土'];
+const DEF_TEAMS=[{id:'t1',name:'1班',color:'#2e7d32'},{id:'t2',name:'2班',color:'#1565c0'},{id:'t3',name:'3班',color:'#ef6c00'}];
+const S={noday:{},settings:{},md:'',merge:null,cxSel:[],clip:null,undoOp:null,hov:null,view:(()=>{try{return localStorage.getItem('kc_view')==='week'?'week':'month'}catch(e){return'month'}})(),db:null,ro:true,projects:{},days:{},pid:null,sel:ymd(new Date()),y:new Date().getFullYear(),m:new Date().getMonth()};
+const P=()=>S.projects[S.pid]||null;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2800)}
+function fsSet(col,id,data){if(!S.db)return;return S.db.collection(col).doc(id).set(data).catch(e=>toast('保存できません（'+(e.code||'エラー')+'）'))}
+function fsDel(col,id){if(!S.db)return;return S.db.collection(col).doc(id).delete().catch(e=>toast('削除できません（'+(e.code||'エラー')+'）'))}
+function zlist(it){return Array.isArray(it.zumens)?it.zumens.filter(Boolean):(it.zumen?[it.zumen]:[])}
+function segTime(z,g,k){const w=k&&Array.isArray(g.wt)?g.wt[new Date(k+'T00:00:00').getDay()]:'';return w||g.time||z.time||''}
+function autoOf(p,it,k){const zl=zlist(it),ov=(n,m)=>{if(Array.isArray(it.zsts)&&Array.isArray(it.zsts[n]))return it.zsts[n][m]||'';return(Array.isArray(it.zts)?it.zts[n]:(n===0?it.time:''))||''};
+  const zs=zl.map((no,n)=>({z:((p&&p.zumen)||[]).find(x=>x.no&&x.no===no),n})).filter(o=>o.z);
+  if(zs.length){const u=a=>[...new Set(a.filter(Boolean))],items=[];
+    zs.forEach(({z,n})=>zsegs(z).forEach((g,m,arr)=>items.push({no:z.no,first:m===0,multi:arr.length>1,line:segLine(g),kp:g.kp||'',time:ov(n,m)||segTime(z,g,k),mt:segTime(z,g,k)})));
+    return{line:u(items.map(i=>i.line)).join(' ／ '),kp:u(items.map(i=>i.kp)).join(' ／ '),time:u(items.map(i=>i.time)).join('、'),hit:true,items}}
+  const m=it.man||{};return{line:m.line||'',kp:m.kp||'',time:m.time||'',hit:false,items:[]}}
+/* ---------- 左右設定（工事ごと・路線×方向×日付） ---------- */
+const nmz=t=>String(t||'').normalize('NFKC').replace(/\s+/g,'');
+function sdId(pid,route,dir){return 's_'+pid+'_'+btoa(unescape(encodeURIComponent(route+'|'+dir))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function sdAll(pids){pids=pids||[S.pid];const o=[];Object.keys(S.noday).forEach(id=>{if(id.indexOf('s_')!==0)return;const d=S.noday[id];if(!d||!pids.includes(d.pid))return;o.push(Object.assign({id},d))});return o}
+function sdOn(k,pids){const o=[];sdAll(pids).forEach(d=>{const v=(d.days||{})[k];if(v)o.push({id:d.id,pid:d.pid,route:d.route||'',dir:d.dir||'',side:v,adj:!!(d.adj||{})[k]})});return o}
+function sdCard(r){return '<div class="ys" style="border-left-color:#1565c0;background:rgba(21,101,192,.14)">'+pnTag(r.pid)+'<span class="tag" style="--tc:#1565c0">左右</span><b>'+esc([r.route,r.dir].filter(Boolean).join(' '))+'：'+esc(r.side)+'のみ</b>'+(r.adj?'<span class="tag" style="--tc:#ef6c00;margin-left:6px">協力願い済み</span>':'')+'</div>'}
+function sdBlock(rows,z){return zsegs(z).some(g=>g.side&&g.route&&rows.some(r=>!r.adj&&r.side&&nmz(r.route)===nmz(g.route)&&(!r.dir||nmz(r.dir)===nmz(g.dir))&&nmz(r.side)!==nmz(g.side)))}
+function sdTag(k){if(S.md!=='s'||!S.sd)return '';const v=((S.noday[sdId(S.pid,S.sd.route,S.sd.dir)]||{}).days||{})[k];return v?'<span class="tag" style="--tc:#1565c0;margin:0 0 0 6px;font-size:11px">'+esc(v)+'</span>':''}
+function sdSet(k){if(S.ro)return toast('閲覧のみのアカウントでは変更できません');const sd=S.sd;if(!sd||!sd.route)return toast('先に路線・方向・左右を選んでください');
+  const id=sdId(S.pid,sd.route,sd.dir),cur=((S.noday[id]||{}).days||{})[k],del=cur===sd.side;
+  const doc=S.noday[id]=Object.assign({t:'s',pid:S.pid,route:sd.route,dir:sd.dir},S.noday[id]||{});doc.days=Object.assign({},doc.days);if(del)delete doc.days[k];else doc.days[k]=sd.side;
+  if(S.db)S.db.collection('noday').doc(id).set({t:'s',pid:S.pid,route:sd.route,dir:sd.dir,days:{[k]:del?firebase.firestore.FieldValue.delete():sd.side}},{merge:true}).catch(e=>toast('保存できません（'+(e.code||'エラー')+'）'));
+  render()}
+function openSd(){const dlg=$('#dlg'),p=P();if(S.ro||!p)return;
+  const rt=new Map(),sides=new Set(['左','右']);(p.zumen||[]).forEach(z=>zsegs(z).forEach(g=>{if(g.side)sides.add(g.side);if(!g.route)return;if(!rt.has(g.route))rt.set(g.route,new Set());rt.get(g.route).add(g.dir||'')}));
+  const cur=Object.assign({},S.sd),routes=[...rt.keys()];
+  dlg.innerHTML='<div class="dl"><h3>左右設定（'+esc(p.name)+'）</h3>'
+   +(routes.length?'<div style="font-size:13px;opacity:.8">路線・方向・左右を選んで「日付を入力する」を押し、カレンダーの日付をタップしていきます。その日、その路線・方向で規制できる左右を設定します。</div>'
+    +'<label>路線<select id="sdR">'+routes.map(r=>'<option value="'+esc(r)+'"'+(r===cur.route?' selected':'')+'>'+esc(r)+'</option>').join('')+'</select></label><label>方向<select id="sdD"></select></label>'
+    +'<label>左右<select id="sdS">'+[...sides].map(v=>'<option value="'+esc(v)+'"'+(v===cur.side?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>'
+    :'<div class="empty">先に⚙設定の規制図マスタで、路線・方向を登録してください</div>')
+   +'<h4>設定済み</h4><div id="sdL" style="display:flex;flex-direction:column;gap:8px"></div><div class="btns">'+(routes.length?'<button type="button" class="btn p" id="sdGo">日付を入力する</button>':'')+'<button type="button" class="btn" id="sdX">閉じる</button></div></div>';
+  const fillD=()=>{const r=$('#sdR').value,ds=[...(rt.get(r)||[])];$('#sdD').innerHTML=ds.map(d=>'<option value="'+esc(d)+'"'+(d===cur.dir&&r===cur.route?' selected':'')+'>'+esc(d||'（方向なし）')+'</option>').join('')};
+  const refresh=()=>{$('#sdL').innerHTML=sdAll().filter(d=>Object.keys(d.days||{}).length).map(d=>{const c={};Object.values(d.days).forEach(v=>c[v]=(c[v]||0)+1);
+    return '<div class="row" style="align-items:center"><div style="flex:1;min-width:0"><b>'+esc([d.route,d.dir].filter(Boolean).join(' '))+'</b><div style="font-size:12px;opacity:.75">'+esc(Object.keys(c).map(v=>v+' '+c[v]+'日').join('・'))+'</div></div><button type="button" class="btn d" data-sdd="'+esc(d.id)+'" style="flex:0 0 auto">全て削除</button></div>'}).join('')||'<div class="empty">設定はありません</div>'};
+  if(routes.length){fillD();$('#sdR').onchange=()=>{cur.route=null;fillD()};
+    $('#sdGo').onclick=()=>{S.sd={route:$('#sdR').value,dir:$('#sdD').value,side:$('#sdS').value};S.md='s';dlg.close();render()}}
+  refresh();
+  dlg.onclick=e=>{const b=e.target.closest('[data-sdd]');if(!b)return;const id=b.dataset.sdd,o=S.noday[id];
+    if(!o||!confirm('「'+[o.route,o.dir].filter(Boolean).join(' ')+'」の左右設定（'+Object.keys(o.days||{}).length+'日分）をすべて削除しますか？'))return;
+    delete S.noday[id];fsDel('noday',id);refresh();render();toast('削除しました')};
+  $('#sdX').onclick=()=>dlg.close();
+  if(!dlg.open)dlg.showModal()}
+/* ---------- 抑制情報 ---------- */
+function zsegs(z){return Array.isArray(z.segs)&&z.segs.length?z.segs:[{route:z.route||'',dir:z.dir||'',side:z.side||'',form:z.form||'',kp:z.kp||''}]}
+function segLine(g){return[g.route,g.dir,g.side,g.form].filter(Boolean).join(' ')}
+function zLine(z){return zsegs(z).map(segLine).filter(Boolean).join(' ／ ')}
+function zKp(z){return zsegs(z).map(g=>g.kp).filter(Boolean).join(' ／ ')}
+function ysRouteOk(r,g){const nm=t=>String(t||'').normalize('NFKC').replace(/\s+/g,'');return(!r.route||!g.route||nm(r.route)===nm(g.route))&&(!r.dir||!g.dir||nm(r.dir)===nm(g.dir))}
+function addDays(k,n){const d=new Date(k+'T00:00:00');d.setDate(d.getDate()+n);return ymd(d)}
+function tmRanges(t){return[...String(t||'').normalize('NFKC').matchAll(/(\d{1,2}):?(\d{2})\s*[-~〜～ー－—−]\s*(\d{1,2}):?(\d{2})/g)].map(m=>{const a=m[1]*60+(+m[2]);let b=m[3]*60+(+m[4]);if(b<=a)b+=1440;return[a,b]})}
+function ysTimeHit(r,tm,K){const rg=tmRanges(tm);if(!rg.length)return false;
+  const r1=(r.t1&&r.t2?tmRanges(r.t1+'-'+r.t2)[0]:null)||[0,1440];
+  for(const n of[-1,0,1]){const D=addDays(K,n);if(D<r.d1||D>r.d2)continue;const a=n*1440+r1[0],b=n*1440+r1[1];
+    if(rg.some(([c,d])=>c<b&&a<d))return true}
+  return false}
+function ysNear(all,K){const a=addDays(K,-1),b=addDays(K,1);return all.filter(r=>r.d1<=b&&r.d2>=a)}
+function ysBlock(r,z,K){return zsegs(z).some(g=>ysRouteOk(r,g)&&ysOverlap(r,g.kp)&&ysTimeHit(r,segTime(z,g,K),K))}
+function kpRanges(t){const v=(String(t||'').normalize('NFKC').match(/\d+(?:\.\d+)?/g)||[]).map(Number),r=[];for(let i=0;i<v.length;i+=2){const a=v[i],b=i+1<v.length?v[i+1]:v[i];r.push([Math.min(a,b),Math.max(a,b)])}return r}
+function ysOverlap(r,kp){const a=parseFloat(r.k1),b=parseFloat(r.k2);return kpRanges(kp).some(([lo,hi])=>lo<=b&&hi>=a)}
+function ysAll(pids){pids=pids||[S.pid];const o=[];Object.keys(S.noday).forEach(id=>{if(id.indexOf('y_')!==0)return;const d=S.noday[id]||{};if(d.pid&&!pids.includes(d.pid))return;(d.rows||[]).forEach(r=>o.push(Object.assign({sid:id,sn:d.name,pid:d.pid||'',route:d.route||'',dir:d.dir||''},r)))});return o.sort((a,b)=>parseFloat(a.k1)-parseFloat(b.k1)||parseFloat(a.k2)-parseFloat(b.k2))}
+function ysOn(all,k){return all.filter(r=>r.d1<=k&&k<=r.d2)}
+function ysBadge(k,n){return n?'<button type="button" class="ysb" data-ys="'+k+'">⛔ 抑制あり'+(n>1?'（'+n+'件）':'')+'</button>':''}
+function sdBadge(k,n){return n?'<button type="button" class="sdb" data-sdv="'+k+'">左右入力あり'+(n>1?'（'+n+'件）':'')+'</button>':''}
+function sdAdj(id,k){if(S.ro)return;const d=S.noday[id];if(!d)return;const cur=(d.adj||{})[k];d.adj=Object.assign({},d.adj);if(cur)delete d.adj[k];else d.adj[k]=1;
+  if(S.db)S.db.collection('noday').doc(id).set({adj:{[k]:cur?firebase.firestore.FieldValue.delete():1}},{merge:true}).catch(e=>toast('保存できません（'+(e.code||'エラー')+'）'))}
+function openSdDay(k){const dlg=$('#dlg'),d=new Date(k+'T00:00:00'),rs=sdOn(k,vp());
+  dlg.innerHTML='<div class="dl"><h3>左右設定（'+(d.getMonth()+1)+'/'+d.getDate()+'）</h3>'+(rs.length?'<div style="font-size:12px;opacity:.75">「協力願い」を押すと、その路線・方向は左右が違う規制図も選べるようになります。</div>'+rs.map(r=>sdCard(r)+(S.ro?'':'<button type="button" class="btn'+(r.adj?' p':'')+'" data-adj="'+esc(r.id)+'" style="align-self:flex-start;margin-bottom:6px">'+(r.adj?'協力願い済み（取消）':'協力願い')+'</button>')).join(''):'<div class="empty">設定はありません</div>')+'<div class="btns"><button type="button" class="btn" id="sdDX">閉じる</button></div></div>';
+  dlg.onclick=e=>{const b=e.target.closest('[data-adj]');if(!b)return;sdAdj(b.dataset.adj,k);render();openSdDay(k)};
+  $('#sdDX').onclick=()=>dlg.close();if(!dlg.open)dlg.showModal()}
+function openYsDay(k){const dlg=$('#dlg'),d=new Date(k+'T00:00:00'),rs=ysOn(ysAll(vp()),k);
+  dlg.innerHTML='<div class="dl"><h3>抑制情報（'+(d.getMonth()+1)+'/'+d.getDate()+'）</h3>'+(rs.length?rs.map(ysCard).join(''):'<div class="empty">抑制はありません</div>')+'<div class="btns"><button type="button" class="btn" id="yDX">閉じる</button></div></div>';
+  dlg.onclick=null;$('#yDX').onclick=()=>dlg.close();if(!dlg.open)dlg.showModal()}
+function ysCard(r){return '<div class="ys">'+pnTag(r.pid)+'<span class="tag" style="--tc:#607d8b">抑制</span><b>'+esc(r.c||'抑制')+'</b><div style="opacity:.85">'+esc([r.route,r.dir].filter(Boolean).join(' '))+(r.route||r.dir?'　':'')+'KP '+esc(r.k1)+'～'+esc(r.k2)+(r.t1?'　'+esc(r.t1)+'～'+esc(r.t2):'')+'</div></div>'}
+function ysParse(txt){
+  const N=x=>x.normalize('NFKC').replace(/〜/g,'~').replace(/\s+/g,' ').trim();
+  const L=[];String(txt||'').replace(/\r/g,'').split('\n').forEach(l=>l.split('\t').forEach(c=>{c=c.trim();if(c)L.push(c)}));
+  const reK=/^(\d+(?:\.\d+)?) ?~ ?(\d+(?:\.\d+)?)$/,reD=/^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2}) ?~ ?(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})$/,reT=/^(\d{1,2}):(\d{2}) ?~ ?(\d{1,2}):(\d{2})$/;
+  const st=[];for(let j=0;j<L.length-1;j++)if(reK.test(N(L[j]))&&reD.test(N(L[j+1])))st.push(j);
+  const D=(y,m,d)=>y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'),out=[];
+  st.forEach((a,q)=>{const seg=L.slice(a,q+1<st.length?st[q+1]:L.length),k=N(seg[0]).match(reK),d=N(seg[1]).match(reD);let r=seg.slice(2),t=null;
+    if(r.length&&reT.test(N(r[0])))t=N(r.shift()).match(reT);
+    const dp=r.length>1?r.pop():'',c=r.join(' ');
+    let k1=k[1],k2=k[2];if(parseFloat(k1)>parseFloat(k2))[k1,k2]=[k2,k1];
+    let d1=D(d[1],d[2],d[3]),d2=D(d[4],d[5],d[6]);if(d2<d1)[d1,d2]=[d2,d1];
+    out.push({k1,k2,d1,d2,t1:t?String(t[1]).padStart(2,'0')+':'+t[2]:'',t2:t?String(t[3]).padStart(2,'0')+':'+t[4]:'',c,dp})});
+  return out}
+function ysRefresh(){const el=$('#yL');if(!el)return;
+  const sets=Object.keys(S.noday).filter(k=>k.indexOf('y_')===0).map(id=>Object.assign({id},S.noday[id])).filter(o=>!o.pid||o.pid===S.pid).sort((a,b)=>(a.at||0)-(b.at||0));
+  el.innerHTML=sets.length?sets.map(o=>{const rs=o.rows||[],ds=rs.map(r=>r.d1).concat(rs.map(r=>r.d2)).sort();
+    return '<div class="row" style="align-items:center"><div style="flex:1;min-width:0"><b>'+esc(o.name)+'</b><div style="font-size:12px;opacity:.75">'+esc([o.route,o.dir].filter(Boolean).join(' ')||'路線未設定（全路線扱い）')+(o.pid?'':'　【全工事共通・旧登録】')+'　'+rs.length+'件'+(ds.length?'　'+ds[0].replace(/-/g,'/')+'～'+ds[ds.length-1].replace(/-/g,'/'):'')+'</div></div><button type="button" class="btn d" data-yd="'+esc(o.id)+'" style="flex:0 0 auto">削除</button></div>'}).join(''):'<div class="empty">登録された抑制情報はありません</div>'}
+function openYs(){const dlg=$('#dlg');if(S.ro)return;const pj=P();if(!pj)return;
+  dlg.innerHTML='<div class="dl"><h3>抑制情報（'+esc(pj.name)+'）</h3><div id="yL" style="display:flex;flex-direction:column;gap:8px"></div>'
+   +'<h4>新しく登録</h4><label>名前<input id="yN" placeholder="例 年末年始抑制一覧" autocomplete="off"></label>'
+   +'<div class="row"><label>路線（先に選択）<input id="yR" list="dr" autocomplete="off"></label><label>方向<input id="yD" list="dv" autocomplete="off" placeholder="空欄＝全方向"></label></div>'
+   +'<label>抑制情報を貼り付け（KP／日付／時間／内容／部門の順。路線を入力すると貼り付けできます）<textarea id="yT" rows="8" disabled></textarea></label><div class="auto" id="yP" style="display:block">解析結果：0件</div>'
+   +'<div class="btns"><button type="button" class="btn p" id="yS">登録</button><button type="button" class="btn" id="yX">閉じる</button></div></div>';
+  const rs=new Set(),ds=new Set();[pj].forEach(pp=>{((pp.cands||{}).route||[]).forEach(v=>rs.add(v));((pp.cands||{}).dir||[]).forEach(v=>ds.add(v));(pp.zumen||[]).forEach(z=>zsegs(z).forEach(g=>{g.route&&rs.add(g.route);g.dir&&ds.add(g.dir)}))});
+  $('#dr').innerHTML=[...rs].map(v=>'<option value="'+esc(v)+'">').join('');$('#dv').innerHTML=[...ds].map(v=>'<option value="'+esc(v)+'">').join('');
+  $('#yR').oninput=()=>{$('#yT').disabled=!$('#yR').value.trim()};
+  ysRefresh();
+  dlg.onclick=e=>{const b=e.target.closest('[data-yd]');if(!b)return;const id=b.dataset.yd,o=S.noday[id];
+    if(!o||!confirm('「'+o.name+'」を削除しますか？（'+(o.rows||[]).length+'件・元に戻せません）'))return;
+    delete S.noday[id];fsDel('noday',id);ysRefresh();render();toast('削除しました')};
+  $('#yT').oninput=()=>{const n=ysParse($('#yT').value).length;$('#yP').textContent=$('#yT').value.trim()&&!n?'読み取れる形式ではありません（KP／日付／時間／内容／部門の順）':'解析結果：'+n+'件'};
+  $('#yX').onclick=()=>dlg.close();
+  $('#yS').onclick=()=>{const route=$('#yR').value.trim(),dir=$('#yD').value.trim();if(!route)return toast('先に路線を入力してください');const rows=ysParse($('#yT').value);if(!rows.length)return toast('抑制情報を読み取れませんでした');
+    if(rows.length>1500)return toast('件数が多すぎます（1500件まで）');
+    const t=new Date(),name=$('#yN').value.trim()||('抑制情報 '+(t.getMonth()+1)+'/'+t.getDate()+' '+pad(t.getHours())+':'+pad(t.getMinutes()));
+    const id='y_'+uid(),v={t:'y',pid:S.pid,name,route,dir,rows,at:Date.now()};S.noday[id]=v;fsSet('noday',id,v);
+    $('#yN').value='';$('#yT').value='';$('#yP').textContent='解析結果：0件';ysRefresh();render();toast(rows.length+'件を登録しました')};
+  if(!dlg.open)dlg.showModal()}
+const isNd=k=>!!S.noday[k],isZs=k=>!!S.noday['z_'+k];
+function rteamOf(p,id){return id?(((p&&p.rteams)||[]).find(t=>t.id===id)||null):null}
+const vp=()=>S.merge||[S.pid];
+const pn=pid=>((S.projects[pid]||{}).name)||'';
+const pnTag=pid=>S.merge&&pid&&S.projects[pid]?'<span class="tag" style="--tc:#455a64">'+esc(pn(pid))+'</span>':'';
+function viewItems(k){const pids=S.merge||[S.pid],ps=Object.entries(S.projects).sort((a,b)=>(a[1].order||0)-(b[1].order||0)).map(e=>e[0]),out=[];
+  pids.forEach(pid=>{const p=S.projects[pid];if(!p)return;(((S.days[pid+'_'+k]||{}).items)||[]).forEach((x,i)=>out.push({x,i,p,pid}))});
+  return out.sort((a,b)=>ps.indexOf(a.pid)-ps.indexOf(b.pid)||(a.p.teams||[]).findIndex(t=>t.id===a.x.team)-(b.p.teams||[]).findIndex(t=>t.id===b.x.team)||fmtTime(autoOf(a.p,a.x,k).time).localeCompare(fmtTime(autoOf(b.p,b.x,k).time)))}
+function allCx(k){const it=viewItems(k);return it.length>0&&it.every(o=>o.x.cx)}
+function marksData(){const pids=vp();return{ys:ysAll(pids),sd:sdAll(pids),rc:pids.filter(pid=>S.noday['r_'+pid])}}
+function marksAt(k,M){const sd=M.sd.filter(d=>(d.days||{})[k]);return{ys:M.ys.some(r=>r.d1<=k&&k<=r.d2),sd:sd.length>0,adj:sd.some(d=>(d.adj||{})[k]),rc:M.rc.filter(pid=>((S.noday['r_'+pid]||{}).days||{})[k]).length}}
+function marksBtn(k,m){return(m.ys?'<button type="button" class="ysb" data-ys="'+k+'">⛔</button>':'')+(m.sd?'<button type="button" class="sdb" data-sdv="'+k+'">左右</button>':'')+(m.adj?'<button type="button" class="adb" data-sdv="'+k+'">協力願い</button>':'')+(m.rc?'<span class="rcs">RCS済み'+(S.merge?'（'+m.rc+'工事）':'')+'</span>':'')}
+function marksSm(m){return(m.ys||m.sd||m.adj||m.rc)?'<span class="mks">'+(m.ys?'<u>⛔</u>':'')+(m.sd?'<u>左右</u>':'')+(m.adj?'<u class="a">協力</u>':'')+(m.rc?'<u class="r">RCS</u>':'')+'</span>':''}
+function rcsSet(k){if(S.ro)return toast('閲覧のみのアカウントでは変更できません');if(!S.pid)return;const id='r_'+S.pid,cur=((S.noday[id]||{}).days||{})[k];
+  const doc=S.noday[id]=Object.assign({t:'r',pid:S.pid},S.noday[id]||{});doc.days=Object.assign({},doc.days);if(cur)delete doc.days[k];else doc.days[k]=1;
+  if(S.db)S.db.collection('noday').doc(id).set({t:'r',pid:S.pid,days:{[k]:cur?firebase.firestore.FieldValue.delete():1}},{merge:true}).catch(e=>toast('保存できません（'+(e.code||'エラー')+'）'));
+  render()}
+function openMg(){const dlg=$('#dlg'),ps=Object.entries(S.projects).sort((a,b)=>(a[1].order||0)-(b[1].order||0)),cur=new Set(S.merge||[S.pid]);
+  dlg.innerHTML='<div class="dl"><h3>工事を合体して表示</h3><div style="font-size:13px;opacity:.8">表示したい工事を選びます。合体表示中は閲覧用です。規制をタップすると、その工事の編集画面が開きます。</div>'
+   +ps.map(([id,p])=>'<label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" data-mp="'+esc(id)+'" style="width:auto"'+(cur.has(id)?' checked':'')+'>'+esc(p.name)+'</label>').join('')
+   +'<div class="btns"><button type="button" class="btn" id="mgAll">全工事を選ぶ</button><button type="button" class="btn p" id="mgGo">合体表示</button><button type="button" class="btn" id="mgOff">解除</button><button type="button" class="btn" id="mgX">閉じる</button></div></div>';
+  dlg.onclick=null;
+  $('#mgAll').onclick=()=>dlg.querySelectorAll('[data-mp]').forEach(i=>i.checked=true);
+  $('#mgGo').onclick=()=>{const ids=[...dlg.querySelectorAll('[data-mp]')].filter(i=>i.checked).map(i=>i.dataset.mp);if(!ids.length)return toast('工事を選んでください');
+    if(ids.length===1){S.merge=null;S.pid=ids[0];try{localStorage.setItem('kc_pid',S.pid)}catch(e){}}else{S.merge=ids;S.md=''}dlg.close();render()};
+  $('#mgOff').onclick=()=>{S.merge=null;dlg.close();render()};
+  $('#mgX').onclick=()=>dlg.close();
+  if(!dlg.open)dlg.showModal()}
+function useP(b){if(b&&b.dataset.p&&b.dataset.p!==S.pid&&S.projects[b.dataset.p]){S.pid=b.dataset.p;try{localStorage.setItem('kc_pid',S.pid)}catch(e){}}}
+function markTags(k){return(allCx(k)?'<span class="tag" style="--tc:var(--cx);margin:0 0 0 6px;font-size:11px">中止</span>':'')+(isNd(k)?'<span class="tag mkn">ノー工事デー</span>':'')+(isZs(k)?'<span class="tag mkz">0時抑制</span>':'')}
+function teamOf(p,id){return((p&&p.teams)||[]).find(t=>t.id===id)||{id,name:'（班なし）',color:'#999'}}
+/* ---------- 描画 ---------- */
+function render(){
+  const ps=Object.entries(S.projects).sort((a,b)=>(a[1].order||0)-(b[1].order||0));
+  if(!S.projects[S.pid]){let s=null;try{s=localStorage.getItem('kc_pid')}catch(e){}S.pid=S.projects[s]?s:(ps[0]&&ps[0][0])||null}
+  $('#sP').innerHTML=ps.map(([id,p])=>'<option value="'+esc(id)+'"'+(id===S.pid?' selected':'')+'>'+esc(p.name)+'</option>').join('')||'<option>（工事なし）</option>';
+  $('#tt').textContent=S.y+'年'+(S.m+1)+'月';
+  const p=P(),first=new Date(S.y,S.m,1),dim=new Date(S.y,S.m+1,0).getDate(),weeks=Math.ceil((first.getDay()+dim)/7),start=new Date(S.y,S.m,1-first.getDay()),today=ymd(new Date()),SDI=(S.md==='s'&&S.sd)?((S.noday[sdId(S.pid,S.sd.route,S.sd.dir)]||{}).days||{}):null;
+  let h='';
+  const MK=marksData();
+  for(let i=0;i<weeks*7;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),vi=viewItems(k),seen=new Set(),dots=[];
+    vi.forEach(o=>{const kk=o.pid+'|'+o.x.team;if(seen.has(kk))return;seen.add(kk);dots.push('<i'+(vi.filter(q=>q.pid===o.pid&&q.x.team===o.x.team).every(q=>q.x.cx)?' class="x"':'')+' style="background:'+esc(teamOf(o.p,o.x.team).color)+'"></i>')});
+    h+='<button type="button" class="c'+(d.getMonth()!==S.m?' o':'')+(d.getDay()===0?' su':d.getDay()===6?' sa':'')+(k===S.sel?' sel':'')+(k===today?' td':'')+(isNd(k)?' nd':'')+(isZs(k)?' zs':'')+(vi.length&&vi.every(o=>o.x.cx)?' cx':'')+'" data-d="'+k+'"><span class="n">'+d.getDate()+'</span>'+marksSm(marksAt(k,MK))+'<span class="dots">'+dots.join('')+'</span>'+(SDI&&SDI[k]?'<span class="sdm">'+esc(SDI[k])+'</span>':'')+'</button>'}
+  $('#grid').innerHTML=h;document.documentElement.style.setProperty('--nd',((S.settings.noday||{}).color)||'#fff176');document.documentElement.style.setProperty('--zc',((S.settings.noday||{}).zcolor)||'#90caf9');document.documentElement.style.setProperty('--cx',((S.settings.noday||{}).cxcolor)||'#e53935');$('#bNd').classList.toggle('p',S.md==='nd');$('#bZs').classList.toggle('p',S.md==='z');$('#ndh').textContent=S.md==='nd'?'日付をタップすると、ノー工事デーのオン・オフを切り替えます（全工事共通）':S.md==='z'?'日付をタップすると、0時抑制のオン・オフを切り替えます（全工事共通）':S.md==='c'?'日付の枠をタップ＝選んだ班の規制をその日まとめて中止／解除。規制をタップ＝1件ずつ切り替え':S.md==='s'&&S.sd?'日付をタップすると、「'+[S.sd.route,S.sd.dir].filter(Boolean).join(' ')+'」の左右「'+S.sd.side+'」を設定／解除します（もう一度タップで解除）':S.md==='r'?'日付をタップすると、RCS済みのオン・オフを切り替えます（この工事）':'';
+  $('#bCx').classList.toggle('p',S.md==='c');$('#bSd').classList.toggle('p',S.md==='s');$('#bRc').classList.toggle('p',S.md==='r');$('#bMg').classList.toggle('p',!!S.merge);
+  ['bNd','bZs','bCx','bSd','bYs','bRc'].forEach(id=>{$('#'+id).hidden=S.ro||!!S.merge});
+  $('#mgs').innerHTML=S.merge?'<button type="button" class="chip on">合体表示中（'+S.merge.length+'工事）</button>':'';
+  $('#sds').innerHTML=S.md==='s'&&S.sd?'<button type="button" class="chip on">'+esc([S.sd.route,S.sd.dir].filter(Boolean).join(' ')+'　'+S.sd.side)+'</button>':'';
+  $('#cxs').innerHTML=S.md==='c'&&p?'<button type="button" class="chip'+(S.cxSel.length?'':' on')+'" data-t="">全班</button>'+(p.teams||[]).map(t=>{const on=S.cxSel.includes(t.id);return '<button type="button" class="chip'+(on?' on':'')+'" data-t="'+esc(t.id)+'" style="border-color:'+esc(t.color)+(on?';background:'+esc(t.color):'')+'">'+esc(t.name)+'</button>'}).join(''):'';document.body.dataset.v=S.view;$('#bVw').textContent=S.view==='week'?'月表示':'週表示';renderDay();renderWeek();updBar();
+}
+function renderDay(){
+  const p=P(),el=$('#day'),d=new Date(S.sel+'T00:00:00'),m=marksAt(S.sel,marksData());
+  let h='<h3>'+d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 ('+WD[d.getDay()]+')'+markTags(S.sel)+sdTag(S.sel)+marksBtn(S.sel,m)+'</h3>';
+  if(!p){el.innerHTML=h+'<div class="empty">工事がありません。右上の⚙から工事を追加してください。</div>';return}
+  const items=viewItems(S.sel);
+  for(const o of items)h+=card(o.p,o.x,o.i,S.sel,true,o.pid);
+  if(!items.length&&!m.ys&&!m.sd)h+='<div class="empty">予定はありません</div>';
+  if(!S.ro&&!S.merge)h+='<button type="button" class="add" id="bAdd">＋規制を追加</button>';
+  el.innerHTML=h;
+}
+function dayItems(p,k){return(((S.days[S.pid+'_'+k]||{}).items)||[]).map((x,i)=>({x,i})).sort((a,b)=>{
+  const ta=(p.teams||[]).findIndex(t=>t.id===a.x.team),tb=(p.teams||[]).findIndex(t=>t.id===b.x.team);return ta-tb||fmtTime(autoOf(p,a.x,k).time).localeCompare(fmtTime(autoOf(p,b.x,k).time))})}
+function fmtTime(t){const m=String(t||'').match(/^\s*(\d{1,2}):?(\d{2})\s*[-～~〜ー－—]\s*(\d{1,2}):?(\d{2})\s*$/);return m?pad(+m[1])+':'+m[2]+'～'+pad(+m[3])+':'+m[4]:String(t||'')}
+function card(p,x,i,k,full,pid){const t=teamOf(p,x.team),a=autoOf(p,x,k),ls=String(x.content||'').split('\n').map(s=>s.trimEnd()),
+  body=full?ls.join('\n').replace(/^\n+|\n+$/g,''):ls.filter(s=>s.trim()).slice(0,2).join('\n'),
+  rt=rteamOf(p,x.rteam),rtTag=rt?'<span class="tag" style="--tc:'+esc(rt.color)+'">'+esc(rt.name)+'</span>':'',
+  rows=a.hit?a.items.map(z=>[z.first?z.no:'',z.multi?z.line:'',z.kp?'KP '+z.kp:'',fmtTime(z.time)].filter(Boolean).join('　')):[[zlist(x).join('、'),a.kp?'KP '+a.kp:'',fmtTime(a.time)].filter(Boolean).join('　')],
+  subH=rows.map((r,n)=>(r||(n===0&&rtTag))?'<div class="m">'+(n===0?rtTag:'')+esc(r)+'</div>':'').join(''),
+  gr=[x.gt,x.gp].filter(Boolean).join('　');
+  return '<button type="button" class="it'+(x.cx?' cx':'')+'" data-i="'+i+'" data-d="'+k+'" data-p="'+esc(pid||S.pid)+'" style="--tc:'+esc(t.color)+'">'+(gr?'<div class="gr">集合　'+esc(gr)+'</div>':'')+pnTag(pid)+'<span class="tag">'+esc(t.name)+'</span>'+(x.cx?'<span class="tag" style="--tc:var(--cx)">中止</span>':'')+'<b>'+esc(a.line||zlist(x).join('、')||'（規制未設定）')+'</b>'+subH
+   +(x.place?'<div class="m">📍'+esc(x.place)+'</div>':'')+(body?'<div style="white-space:pre-wrap">'+esc(body)+'</div>':'')+((x.members||[]).length?'<div class="m">👷 '+esc(x.members.join('、'))+'</div>':'')+'</button>'}
+function renderWeek(){
+  const p=P(),el=$('#wk');if(document.body.dataset.v!=='week')return;const M=marksData();
+  if(!p){el.innerHTML='<div class="empty">工事がありません。⚙から工事を追加してください。</div>';return}
+  const first=new Date(S.y,S.m,1),dim=new Date(S.y,S.m+1,0).getDate(),weeks=Math.ceil((first.getDay()+dim)/7),start=new Date(S.y,S.m,1-first.getDay()),today=ymd(new Date());let h='';
+  for(let w=0;w<weeks;w++){h+='<div class="wb">';
+    for(let c=0;c<7;c++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+w*7+c),k=ymd(d);
+      h+='<div class="wd'+(d.getMonth()!==S.m?' o':'')+(k===today?' td':'')+(isNd(k)?' nd':'')+(isZs(k)?' zs':'')+'" data-d="'+k+'"><div class="wh'+(c===0?' su':c===6?' sa':'')+'">'+(d.getMonth()+1)+'/'+d.getDate()+'（'+WD[c]+'）'+markTags(k)+sdTag(k)+marksBtn(k,marksAt(k,M))+'</div>'+viewItems(k).map(o=>card(o.p,o.x,o.i,k,true,o.pid)).join('')+(S.ro||S.merge?'':'<div class="wr"><button type="button" class="wa" data-d="'+k+'">＋</button>'+(S.clip?'<button type="button" class="wp" data-d="'+k+'">貼付</button>':'')+'</div>')+'</div>'}
+    h+='</div>'}
+  el.innerHTML=h;
+}
+/* ---------- 規制の編集 ---------- */
+function openEdit(i){
+  const p=P();if(!p)return;const key=S.pid+'_'+S.sel,day=S.days[key]||{items:[]},it=i>=0?JSON.parse(JSON.stringify(day.items[i])):{id:uid(),team:(p.teams[0]||{}).id,rteam:'',gp:'',gt:'',zumen:'',man:{},place:'',content:'',members:[]};
+  const c=p.cands||{},sel=new Set(it.members||[]),extra=[];
+  $('#dz').innerHTML=(p.zumen||[]).map(z=>'<option value="'+esc(z.no)+'">'+esc(zLine(z))+'</option>').join('');
+  $('#dp').innerHTML=(c.place||[]).map(v=>'<option value="'+esc(v)+'">').join('');$('#dg').innerHTML=(c.gather||[]).map(v=>'<option value="'+esc(v)+'">').join('');
+  const dlg=$('#dlg'),ro=S.ro;
+  const zsel=zlist(it).length?zlist(it):[''];
+  const zOf=v=>(p.zumen||[]).find(x=>x.no===v)||{no:v};
+  const segMt=v=>{const z=zOf(v);return zsegs(z).map(g=>segTime(z,g,S.sel))};
+  const ovr=(n,m)=>{if(Array.isArray(it.zsts)&&Array.isArray(it.zsts[n]))return it.zsts[n][m]||'';return(Array.isArray(it.zts)?it.zts[n]:(n===0?it.time:''))||''};
+  const zt=zsel.map((v,n)=>segMt(v).map((mt,m)=>ovr(n,m)||mt)),ztD=zsel.map((v,n)=>segMt(v).map((mt,m)=>!!ovr(n,m)));
+  const ysD=ysNear(ysAll(),S.sel),sdD=sdOn(S.sel);
+  const zopt=v=>{const zl=(p.zumen||[]).slice();if(v&&!zl.some(z=>z.no===v))zl.push({no:v});return '<option value="">（なし・手入力）</option>'+zl.map(z=>{const hit=ysD.filter(r=>ysBlock(r,z,S.sel)),sh=sdBlock(sdD,z)?sdD.filter(r=>!r.adj):[],blk=hit.length>0||sh.length>0;
+    return '<option value="'+esc(z.no)+'"'+(z.no===v?' selected':'')+(blk&&z.no!==v?' disabled':'')+'>'+esc(z.no+(zLine(z)?'　'+zLine(z):'')+(zKp(z)?'　KP '+zKp(z):'')+(hit.length?'　⛔抑制：'+[...new Set(hit.map(r=>r.c||'抑制'))].join('／'):'')+(sh.length?'　⛔左右：この日は'+[...new Set(sh.map(r=>r.side))].join('／')+'のみ':''))+'</option>'}).join('')};
+  dlg.innerHTML='<div class="dl"><h3>'+esc(S.sel)+(i>=0?' の規制':' 規制を追加')+'</h3><fieldset id="fs" style="border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:10px"'+(ro?' disabled':'')+'>'
+   +'<label>班<select id="eT"><option value="">（なし）</option>'+p.teams.map(t=>'<option value="'+esc(t.id)+'"'+(t.id===it.team?' selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select></label>'
+   +'<label>規制班<select id="eR"><option value="">（なし）</option>'+(p.rteams||[]).map(t=>'<option value="'+esc(t.id)+'"'+(t.id===it.rteam?' selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select></label>'
+   +'<div class="row"><label>集合時間<input id="eGt" value="'+esc(it.gt)+'"></label><label>集合場所<input id="eGp" list="dg" autocomplete="off" value="'+esc(it.gp)+'"></label></div>'
+   +'<div style="font-size:13px;color:var(--ink2)">規制図番号（複数選択可）</div><div id="zL" style="display:flex;flex-direction:column;gap:6px"></div><button type="button" class="btn" id="aZs" style="align-self:flex-start">＋規制図を追加</button><div class="auto" id="eA"></div>'
+   +'<div id="eM" class="g2"><label>規制（路線・方向・左右・形態）<input id="mL" value="'+esc((it.man||{}).line||'')+'"></label><label>KP<input id="mK" value="'+esc((it.man||{}).kp||'')+'"></label><label>規制時間<input id="mT" value="'+esc((it.man||{}).time||'')+'"></label></div>'
+   +'<label>作業場所<input id="eP" list="dp" autocomplete="off" value="'+esc(it.place)+'"></label>'
+   +'<label>作業内容<textarea id="eC" rows="4">'+esc(it.content)+'</textarea></label><div class="chips" id="cC">'+(c.content||[]).map(v=>'<button type="button" class="chip" data-v="'+esc(v)+'">＋'+esc(v)+'</button>').join('')+'</div>'
+   +'<label>現場メンバー（この規制）</label><div class="chips" id="cM"></div><div class="row"><input id="nM" placeholder="新しい名前"><button type="button" class="btn" id="aM" style="flex:0 0 auto">追加</button></div></fieldset>'
+   +'<div class="btns">'+(ro?'':(i>=0?'<button type="button" class="btn d" id="eD">削除</button><button type="button" class="btn" id="eCp">コピー</button>':'')+'<button type="button" class="btn p" id="eS">保存</button>')+'<button type="button" class="btn" id="eX">閉じる</button></div></div>';
+  const chips=()=>{$('#cM').innerHTML=[...new Set([...(p.members||[]),...extra,...sel])].map(n=>'<button type="button" class="chip'+(sel.has(n)?' on':'')+'" data-n="'+esc(n)+'">'+esc(n)+'</button>').join('')||'<span class="empty">設定⚙でメンバーを登録できます</span>'};
+  const zs=zsel.slice();
+  const segLab=(v,m)=>{const g=zsegs(zOf(v))[m]||{};return segLine(g)+(g.kp?' KP '+g.kp:'')||('路線'+(m+1))};
+  const zrows=()=>{$('#zL').innerHTML=zs.map((v,n)=>{const sc=v?zsegs(zOf(v)).length:0;
+    return '<div style="display:flex;flex-direction:column;gap:4px"><div class="row"><select data-n="'+n+'" style="flex:2">'+zopt(v)+'</select>'+(v&&sc===1?'<input data-tm="'+n+'" data-m="0" placeholder="規制時間" value="'+esc(zt[n][0])+'" style="flex:1.2">':'')+'<button type="button" class="ib" data-x="'+n+'" style="flex:0 0 auto;color:#c0392b">✕</button></div>'
+     +(v&&sc>1?zt[n].map((t,m)=>'<div class="row" style="align-items:center;padding-left:10px"><span style="flex:2;font-size:12px;opacity:.8">'+esc(segLab(v,m))+'</span><input data-tm="'+n+'" data-m="'+m+'" placeholder="規制時間" value="'+esc(t)+'" style="flex:1.2"></div>').join(''):'')+'</div>'}).join('')};
+  const upd=()=>{const a=autoOf(p,{zumens:zs.filter(Boolean)},S.sel);$('#eA').style.display=a.hit?'block':'none';$('#eM').style.display=a.hit?'none':'grid';$('#eA').innerHTML=a.items.map((z,i)=>(i?(z.first?'<hr style="border:0;border-top:1px solid var(--ln)">':'<br>'):'')+esc((z.first?z.no:'　')+'：'+z.line+'　KP：'+(z.kp||'－'))).join('')};
+  chips();zrows();upd();
+  $('#zL').onchange=e=>{const n=e.target.dataset.n;if(n==null)return;zs[+n]=e.target.value;zt[+n]=segMt(zs[+n]);ztD[+n]=zt[+n].map(()=>false);zrows();upd()};
+  $('#zL').oninput=e=>{const n=e.target.dataset.tm;if(n==null)return;zt[+n][+e.target.dataset.m]=e.target.value;ztD[+n][+e.target.dataset.m]=true};
+  $('#zL').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;const x=+b.dataset.x;zs.splice(x,1);zt.splice(x,1);ztD.splice(x,1);if(!zs.length){zs.push('');zt.push(['']);ztD.push([false])}zrows();upd()};
+  $('#aZs').onclick=()=>{zs.push('');zt.push(['']);ztD.push([false]);zrows()};
+  $('#cM').onclick=e=>{const n=e.target.dataset.n;if(n==null)return;sel.has(n)?sel.delete(n):sel.add(n);chips()};
+  $('#aM').onclick=()=>{const n=$('#nM').value.trim();if(n){extra.push(n);sel.add(n);$('#nM').value='';chips()}};
+  $('#cC').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;const t=$('#eC');t.value=(t.value?t.value+'\n':'')+v};
+  $('#eX').onclick=()=>dlg.close();
+  if(!ro){$('#eS').onclick=()=>{
+    const z=[],zsts=[];zs.forEach((v,n)=>{if(!v)return;z.push(v);zsts.push(segMt(v).map((mt,m)=>{const t=String((zt[n]||[])[m]||'').trim();return t===mt?'':t}))});const a=autoOf(p,{zumens:z},S.sel);
+    const n={id:it.id||uid(),team:$('#eT').value,rteam:$('#eR').value,gp:$('#eGp').value.trim(),gt:$('#eGt').value.trim(),zumens:z,zsts,zumen:z[0]||'',time:'',cx:!!it.cx,man:a.hit?{}:{line:$('#mL').value.trim(),kp:$('#mK').value.trim(),time:$('#mT').value.trim()},place:$('#eP').value.trim(),content:$('#eC').value,members:[...sel]};
+    const oid=i>=0?(day.items[i]||{}).id:null;
+    dayMerge(key,S.sel,items=>{let k=oid?items.findIndex(x=>x.id===oid):(i>=0&&i<items.length?i:-1);k>=0?items[k]=n:items.push(n);return items});
+    if(extra.length){const cp=S.projects[S.pid]||p;S.projects[S.pid]=Object.assign({},cp,{members:[...new Set([...(cp.members||[]),...extra])]});
+      if(S.db)S.db.collection('projects').doc(S.pid).update({members:firebase.firestore.FieldValue.arrayUnion(...extra)}).catch(e=>toast('保存できません（'+(e.code||'エラー')+'）'))}
+    dlg.close();render()};
+   if(i>=0)$('#eCp').onclick=()=>{dlg.close();copyItem(S.sel,i)};
+   if(i>=0)$('#eD').onclick=()=>{if(!confirm('この規制を削除しますか？'))return;const oid=(day.items[i]||{}).id;
+    dayMerge(key,S.sel,items=>items.filter((x,k)=>oid?x.id!==oid:k!==i));dlg.close();render()}}
+  dlg.showModal();
+}
+/* ---------- 設定 ---------- */
+const CK=[['place','作業場所'],['gather','集合場所'],['content','作業内容'],['route','路線'],['dir','方向'],['side','左右'],['form','規制形態']];
+function openSet(){
+  const p=P(),dlg=$('#dlg'),ro=S.ro;
+  if(!p){if(!ro)newProject();return}
+  const sgk={route:'路線',dir:'方向',side:'左右',form:'規制形態',kp:'KP'};
+  const WN=['日','月','火','水','木','金','土'];
+  const sg=(g={},z={})=>{const base=g.time||z.time||'';return '<div class="sg">'+Object.keys(sgk).map(k=>'<label>'+sgk[k]+'<input data-s="'+k+'" value="'+esc(g[k]||'')+'"></label>').join('')+'<div style="grid-column:1/-1;font-size:12px;opacity:.8">曜日ごとの規制時間</div><div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px">'+WN.map((w,n)=>'<label style="font-size:12px">'+w+'<input data-w="'+n+'" value="'+esc((Array.isArray(g.wt)&&g.wt[n])||base)+'"></label>').join('')+'</div><button type="button" class="btn d" data-sgdel="1" style="grid-column:1/-1">この路線を削除</button></div>'};
+  const zr=(z={})=>'<div class="zr"><label style="grid-column:1/-1">番号<input data-k="no" value="'+esc(z.no||'')+'"></label><div class="sgs" style="grid-column:1/-1;display:flex;flex-direction:column;gap:6px">'+zsegs(z).map(g=>sg(g,z)).join('')+'</div><button type="button" class="btn" data-sgadd="1" style="grid-column:1/-1">＋路線を追加（複数路線の規制図）</button><button type="button" class="btn d" data-del="1" style="grid-column:1/-1">この規制図を削除</button></div>';
+  const tr=(t={})=>'<div class="row" data-t="'+esc(t.id||uid())+'"><input data-k="name" value="'+esc(t.name||'')+'" placeholder="班名"><input type="color" data-k="color" value="'+esc(t.color||'#2e7d32')+'" style="flex:0 0 56px;padding:2px"><button type="button" class="ib" data-del="1" style="flex:0 0 auto;color:#c0392b">✕</button></div>';
+  dlg.innerHTML='<div class="dl"><h3>設定</h3><fieldset id="fs" style="border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:10px"'+(ro?' disabled':'')+'>'
+   +'<label>工事名<input id="sN" value="'+esc(p.name)+'"></label>'
+   +'<h4>班（色分け）</h4><div id="sT" style="display:flex;flex-direction:column;gap:6px">'+(p.teams||[]).map(tr).join('')+'</div><button type="button" class="btn" id="aT" style="align-self:flex-start">＋班を追加</button>'
+   +'<h4>規制班（色分け）</h4><div id="sR" style="display:flex;flex-direction:column;gap:6px">'+(p.rteams||[]).map(tr).join('')+'</div><button type="button" class="btn" id="aR" style="align-self:flex-start">＋規制班を追加</button>'
+   +'<h4>現場メンバー（この工事・1行に1人）</h4><textarea id="sM" rows="4">'+esc((p.members||[]).join('\n'))+'</textarea>'
+   +'<h4>候補（1行に1つ）</h4>'+CK.map(([k,l])=>'<label>'+l+'<textarea data-c="'+k+'" rows="2">'+esc((((p.cands||{})[k])||[]).join('\n'))+'</textarea></label>').join('')
+   +'<h4>規制図マスタ（路線が複数ある場合は「＋路線を追加」）</h4><div id="sZ" style="display:flex;flex-direction:column;gap:10px">'+(p.zumen||[]).map(zr).join('')+'</div><button type="button" class="btn" id="aZ" style="align-self:flex-start">＋規制図を追加</button>'
+   +'<h4>ノー工事デー・0時抑制・中止（全工事共通）</h4><label>ノー工事デーの色<input type="color" id="sNd" value="'+esc(((S.settings.noday||{}).color)||'#fff176')+'" style="height:40px;padding:2px"></label><label>0時抑制の色<input type="color" id="sZc" value="'+esc(((S.settings.noday||{}).zcolor)||'#90caf9')+'" style="height:40px;padding:2px"></label><label>中止の帯の色<input type="color" id="sCx" value="'+esc(((S.settings.noday||{}).cxcolor)||'#e53935')+'" style="height:40px;padding:2px"></label>'
+   +'</fieldset><div class="row" style="flex-wrap:wrap"><button type="button" class="btn" id="xE">書き出し</button>'+(ro?'':'<button type="button" class="btn" id="xI">取り込み</button><button type="button" class="btn" id="xP">＋工事を追加</button><button type="button" class="btn d" id="xD">この工事を削除</button>')+'<button type="button" class="btn" id="xA">全工事を一括表示</button><button type="button" class="btn" id="xO">ログアウト</button></div>'
+   +'<div class="btns">'+(ro?'':'<button type="button" class="btn p" id="sS">保存</button>')+'<button type="button" class="btn" id="sX">閉じる</button></div></div>';
+  dlg.onclick=e=>{if(e.target.closest('#xA')){S.merge=Object.keys(S.projects);S.md='';dlg.close();render();return}const sd=e.target.closest('[data-sgdel]');if(sd){const g=sd.closest('.sg');if(g.parentElement.children.length>1)g.remove();else g.querySelectorAll('input').forEach(i=>i.value='');return}
+    const sa=e.target.closest('[data-sgadd]');if(sa){sa.closest('.zr').querySelector('.sgs').insertAdjacentHTML('beforeend',sg());return}
+    const b=e.target.closest('[data-del]');if(b){const r=b.closest('.zr,.row');r&&r.remove()}};
+  $('#aT').onclick=()=>$('#sT').insertAdjacentHTML('beforeend',tr());
+  $('#aR').onclick=()=>$('#sR').insertAdjacentHTML('beforeend',tr({color:'#8e24aa'}));
+  $('#aZ').onclick=()=>$('#sZ').insertAdjacentHTML('beforeend',zr());
+  $('#sX').onclick=()=>dlg.close();$('#xE').onclick=exportJson;$('#xO').onclick=()=>firebase.auth().signOut().then(()=>location.reload());
+  if(!ro){$('#xI').onclick=()=>$('#fi').click();$('#xP').onclick=()=>{dlg.close();newProject()};$('#xD').onclick=()=>{dlg.close();deleteProject()};
+   $('#sS').onclick=()=>{
+    const teams=[...$('#sT').children].map(r=>({id:r.dataset.t,name:r.querySelector('[data-k=name]').value.trim()||'班',color:r.querySelector('[data-k=color]').value}));
+    const rteams=[...$('#sR').children].map(r=>({id:r.dataset.t,name:r.querySelector('[data-k=name]').value.trim()||'規制班',color:r.querySelector('[data-k=color]').value}));
+    const cands={};dlg.querySelectorAll('[data-c]').forEach(t=>cands[t.dataset.c]=t.value.split('\n').map(s=>s.trim()).filter(Boolean));
+    const zumen=[...$('#sZ').children].map(r=>{const o={no:r.querySelector('[data-k=no]').value.trim()};
+      const segs=[...r.querySelectorAll('.sg')].map(g=>{const q={};g.querySelectorAll('[data-s]').forEach(i=>q[i.dataset.s]=i.value.trim());const w=[...g.querySelectorAll('[data-w]')].map(i=>i.value.trim());if(w.some(Boolean))q.wt=w;return q}).filter(q=>Object.values(q).some(Boolean));
+      o.segs=segs;const f=segs[0]||{};['route','dir','side','form','kp'].forEach(k=>o[k]=f[k]||'');return o}).filter(o=>o.no);
+    const np=Object.assign({},p,{name:$('#sN').value.trim()||p.name,teams:teams.length?teams:DEF_TEAMS,rteams,members:$('#sM').value.split('\n').map(s=>s.trim()).filter(Boolean),cands,zumen});
+    S.projects[S.pid]=np;fsSet('projects',S.pid,np);const nc=$('#sNd').value,zc=$('#sZc').value,cc=$('#sCx').value;S.settings.noday={color:nc,zcolor:zc,cxcolor:cc};fsSet('settings','noday',{color:nc,zcolor:zc,cxcolor:cc});dlg.close();render();toast('保存しました')}}
+  dlg.showModal();
+}
+function newProject(){const n=prompt('工事名を入力してください');if(!n)return;const id='p'+uid();
+  const o={name:n.trim(),order:Object.keys(S.projects).length,teams:DEF_TEAMS,rteams:[],members:[],cands:{},zumen:[]};S.projects[id]=o;S.pid=id;fsSet('projects',id,o);render()}
+function deleteProject(){const p=P();if(!p||S.ro)return;
+  const keys=Object.keys(S.days).filter(k=>S.days[k]&&S.days[k].pid===S.pid||k.indexOf(S.pid+'_')===0);
+  if(!confirm('工事「'+p.name+'」を削除しますか？\nこの工事の規制データ（'+keys.length+'日分）もすべて削除され、元に戻せません。'))return;
+  const id=S.pid;keys.forEach(k=>{delete S.days[k];fsDel('days',k)});
+  delete S.projects[id];fsDel('projects',id);
+  try{localStorage.removeItem('kc_pid')}catch(e){}
+  S.pid=null;render();toast('工事を削除しました')}
+/* ---------- 書き出し・取り込み ---------- */
+function exportJson(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,projects:S.projects,days:S.days},null,1)],{type:'application/json'}));a.download='koji-calendar-'+ymd(new Date())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function normDay(x){if(!x||x.items||!x.pid)return x;const kp=x.kp==='ー～ー'?'':(x.kp||'');
+  return{pid:x.pid,date:x.date,items:[{id:uid(),team:'t1',zumen:'',man:{line:[x.form,x.type].filter(Boolean).join('　'),form:x.form||'',type:x.type||'',kp,time:x.time||''},place:x.place||'',content:x.notes||'',members:x.members||[]}]}}
+function convertV1(d){const out={projects:{},days:{}};
+  Object.entries(d.projects||{}).forEach(([id,p])=>out.projects[id]={name:p.name,order:p.order||0,teams:DEF_TEAMS,members:[],cands:{},zumen:[]});
+  Object.entries(d.days||{}).forEach(([k,x])=>{out.days[k]=normDay(x)});
+  return out}
+async function importJson(f){let d;try{d=JSON.parse(await f.text())}catch(e){return toast('JSONを読み込めませんでした')}
+  const c=d.version===2?d:convertV1(d),w=[];Object.entries(c.projects||{}).forEach(([id,v])=>w.push(['projects',id,v]));Object.entries(c.days||{}).forEach(([id,v])=>w.push(['days',id,v]));
+  if(!w.length)return toast('取り込めるデータがありません');
+  if(!confirm(w.length+'件を取り込みます（同じIDは上書き）。よろしいですか？'))return;
+  for(let i=0;i<w.length;i+=400){const b=S.db.batch();w.slice(i,i+400).forEach(([col,id,v])=>b.set(S.db.collection(col).doc(id),v));await b.commit().catch(e=>toast('取り込めません（'+(e.code||'エラー')+'）'))}
+  toast(w.length+'件を取り込みました')}
+/* ---------- 起動 ---------- */
+function sub(col,store){S.db.collection(col).onSnapshot(sn=>{sn.docChanges().forEach(c=>{c.type==='removed'?delete store[c.doc.id]:store[c.doc.id]=(col==='days'?normDay(c.doc.data()):c.doc.data())});render()},e=>toast('接続エラー（'+(e.code||'')+'）'))}
+async function start(db,u){
+  try{const m=await db.collection('members').doc(String(u.email).toLowerCase()).get();if(!m.exists)throw{code:'nm'};S.ro=m.data().role!=='editor'}
+  catch(e){$('#login').hidden=false;$('#lm').textContent=e&&e.code==='nm'?u.email+' は許可されていません。管理者に登録を依頼してください。':'データを読み込めません（'+((e&&e.code)||'エラー')+'）';$('#bLogin').textContent='別のアカウントでログイン';await firebase.auth().signOut();return}
+  $('#login').hidden=true;S.db=db;sub('projects',S.projects);sub('days',S.days);sub('noday',S.noday);sub('settings',S.settings);$('#bNd').hidden=S.ro;$('#bZs').hidden=S.ro;$('#bCx').hidden=S.ro;$('#bYs').hidden=S.ro;$('#bSd').hidden=S.ro;
+}
+
+/* ---------- ノー工事デー ---------- */
+function toggleNd(k){if(S.ro)return toast('閲覧のみのアカウントでは変更できません');
+  const id=S.md==='z'?'z_'+k:k;
+  if(S.noday[id]){delete S.noday[id];fsDel('noday',id)}else{const v=S.md==='z'?{d:k,t:'z'}:{d:k};S.noday[id]=v;fsSet('noday',id,v)}render()}
+function cxDay(k){if(S.ro)return toast('閲覧のみのアカウントでは変更できません');if(!P())return;
+  const key=S.pid+'_'+k,items=(((S.days[key]||{}).items)||[]),sel=S.cxSel.slice(),isT=x=>!sel.length||sel.includes(x.team),tg=items.filter(isT);
+  if(!tg.length)return toast('中止にする規制がありません');
+  const on=!tg.every(x=>x.cx);dayMerge(key,k,its=>{its.forEach(x=>{if(isT(x))x.cx=on});return its});render();toast(on?'中止にしました':'中止を解除しました')}
+function cxItem(k,i){if(S.ro)return toast('閲覧のみのアカウントでは変更できません');
+  const key=S.pid+'_'+k,items=(((S.days[key]||{}).items)||[]),t0=items[i];if(!t0)return;
+  const id=t0.id,on=!t0.cx;dayMerge(key,k,its=>{const t=id?its.find(x=>x.id===id):its[i];if(t)t.cx=on;return its});render()}
+/* ---------- 週表示：コピー・移動・貼り付け ---------- */
+const DR={a:false,src:null,end:0,vx:0,vy:0};
+function snap(keys){return keys.map(k=>[k,S.days[k]?JSON.parse(JSON.stringify(S.days[k])):null])}
+function dayMerge(key,date,fn){const pid=S.pid,loc=fn((((S.days[key]||{}).items)||[]).map(x=>Object.assign({},x)));
+  if(loc.length)S.days[key]={pid,date,items:loc};else delete S.days[key];
+  if(!S.db)return;const ref=S.db.collection('days').doc(key);
+  S.db.runTransaction(async tx=>{const sn=await tx.get(ref),cur=sn.exists?normDay(sn.data()):null,items=fn((((cur&&cur.items)||[])).map(x=>Object.assign({},x)));
+    if(items.length)tx.set(ref,{pid,date,items});else if(sn.exists)tx.delete(ref)})
+  .catch(e=>{if(e&&(e.code==='unavailable'||e.code==='failed-precondition'||/offline/i.test(e.message||''))){loc.length?fsSet('days',key,{pid,date,items:loc}):fsDel('days',key)}else toast('保存できません（'+((e&&e.code)||'エラー')+'）')})}
+function setDay(k,date,items){if(items.length){S.days[k]={pid:S.pid,date,items};fsSet('days',k,S.days[k])}else{delete S.days[k];fsDel('days',k)}}
+function updBar(){const b=$('#bar');let h='';
+  if(S.clip){const a=autoOf(S.projects[S.clip.pid],S.clip.item);h+='<span>📋 '+esc((a.line||S.clip.item.place||'コピー中').slice(0,16))+'</span><button type="button" id="bClr">解除</button>'}
+  b.innerHTML=h;b.style.display=h?'flex':'none'}
+function undoOp(){const u=S.undoOp;if(!u)return;S.undoOp=null;
+  for(const[k,v]of u){if(v){S.days[k]=v;fsSet('days',k,v)}else{delete S.days[k];fsDel('days',k)}}render();toast('元に戻しました')}
+function copyItem(d,i){const it=((S.days[S.pid+'_'+d]||{}).items||[])[i];if(!it)return;
+  S.clip={pid:S.pid,item:JSON.parse(JSON.stringify(it))};render();toast('コピーしました。貼り付けたい日の「貼付」を押すか、PCではカーソルを置いてCtrl+Vです')}
+function pasteTo(d){if(!S.clip||S.ro)return;const k=S.pid+'_'+d,prev=snap([k]),ni=JSON.parse(JSON.stringify(S.clip.item));ni.id=uid();ni.cx=false;
+  if(S.clip.pid!==S.pid){ni.team=((P().teams||[])[0]||{}).id;ni.rteam=''}
+  setDay(k,d,[...((S.days[k]||{}).items||[]),ni]);S.undoOp=prev;render()}
+function moveItem(sd,i,dd,copy){const sk=S.pid+'_'+sd,dk=S.pid+'_'+dd,it=((S.days[sk]||{}).items||[])[i];if(!it)return;
+  const prev=snap(sk===dk?[sk]:[sk,dk]),ni=JSON.parse(JSON.stringify(it));if(copy){ni.id=uid();ni.cx=false}
+  if(!copy)setDay(sk,sd,S.days[sk].items.filter((_,n)=>n!==i));
+  setDay(dk,dd,[...((S.days[dk]||{}).items||[]),ni]);S.undoOp=prev;render();toast(copy?'コピーしました':'移動しました')}
+function dragDown(e){if(S.md||S.merge||S.ro||(e.pointerType==='mouse'&&e.button!==0))return;const b=e.target.closest('.it');if(!b)return;
+  DR.src={d:b.dataset.d,i:+b.dataset.i,el:b};DR.x=e.clientX;DR.y=e.clientY;DR.pt=e.pointerType;DR.a=false;clearTimeout(DR.t);
+  if(e.pointerType!=='mouse')DR.t=setTimeout(()=>dragStart(DR.x,DR.y),380)}
+function dragStart(x,y){if(!DR.src)return;DR.a=true;const el=DR.src.el,g=el.cloneNode(true);
+  g.style.cssText='position:fixed;z-index:400;pointer-events:none;opacity:.85;width:'+el.offsetWidth+'px;background:var(--pn);box-shadow:0 4px 14px rgba(0,0,0,.3)';
+  document.body.appendChild(g);DR.g=g;el.style.opacity='.35';DR.iv=setInterval(()=>{const w=$('#wk');w.scrollLeft+=DR.vx;w.scrollTop+=DR.vy},16);
+  try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}dragMove({clientX:x,clientY:y})}
+function dragMove(e){if(!DR.src)return;
+  if(!DR.a){const mv=Math.hypot(e.clientX-DR.x,e.clientY-DR.y);
+    if(DR.pt==='mouse'){if(mv>6)dragStart(e.clientX,e.clientY)}else if(mv>8){clearTimeout(DR.t);DR.src=null}return}
+  DR.g.style.left=(e.clientX+8)+'px';DR.g.style.top=(e.clientY+8)+'px';
+  document.querySelectorAll('.wd.dt').forEach(n=>n.classList.remove('dt'));
+  const t=document.elementFromPoint(e.clientX,e.clientY),w=t&&t.closest&&t.closest('.wd');if(w)w.classList.add('dt');
+  const r=$('#wk').getBoundingClientRect();DR.vx=e.clientX<r.left+40?-14:e.clientX>r.right-40?14:0;DR.vy=e.clientY<r.top+50?-14:e.clientY>r.bottom-50?14:0}
+function dragUp(e){clearTimeout(DR.t);if(!DR.src)return;
+  if(DR.a){clearInterval(DR.iv);DR.vx=DR.vy=0;DR.end=Date.now();
+    const t=document.elementFromPoint(e.clientX,e.clientY),w=t&&t.closest&&t.closest('.wd');
+    DR.g&&DR.g.remove();document.querySelectorAll('.wd.dt').forEach(n=>n.classList.remove('dt'));DR.src.el.style.opacity='';
+    const s=DR.src;DR.src=null;DR.a=false;
+    if(w&&e.type==='pointerup'){const copy=e.ctrlKey||e.altKey||e.metaKey;if(w.dataset.d!==s.d||copy)moveItem(s.d,s.i,w.dataset.d,copy)}
+    return}
+  DR.src=null}
+function init(){
+  $('#grid').onclick=e=>{const b=e.target.closest('.c');if(!b)return;if(S.md==='s')return sdSet(b.dataset.d);if(S.md==='r')return rcsSet(b.dataset.d);if(S.md==='c'){S.sel=b.dataset.d;const d=new Date(S.sel+'T00:00:00');S.y=d.getFullYear();S.m=d.getMonth();return cxDay(S.sel)}if(S.md)return toggleNd(b.dataset.d);S.sel=b.dataset.d;const d=new Date(S.sel+'T00:00:00');S.y=d.getFullYear();S.m=d.getMonth();render()};
+  $('#day').onclick=e=>{const yb=e.target.closest('[data-ys]');if(yb)return openYsDay(yb.dataset.ys);const sb=e.target.closest('[data-sdv]');if(sb)return openSdDay(sb.dataset.sdv);const b=e.target.closest('.it');if(b){if(S.md==='c')return cxItem(S.sel,+b.dataset.i);useP(b);return openEdit(+b.dataset.i)};if(e.target.id==='bAdd')openEdit(-1)};
+  $('#wk').onclick=e=>{if(Date.now()-DR.end<350)return;
+    const yb=e.target.closest('[data-ys]');if(yb)return openYsDay(yb.dataset.ys);
+    const sb=e.target.closest('[data-sdv]');if(sb)return openSdDay(sb.dataset.sdv);
+    if(S.md){const it=e.target.closest('.it'),w=e.target.closest('.wd');
+      if(S.md==='s'){if(w&&!e.target.closest('.wa,.wp'))sdSet(w.dataset.d);return}
+      if(S.md==='r'){if(w&&!e.target.closest('.wa,.wp'))rcsSet(w.dataset.d);return}
+      if(S.md==='c'){if(it)cxItem(it.dataset.d,+it.dataset.i);else if(w&&!e.target.closest('.wa,.wp'))cxDay(w.dataset.d);return}
+      if(w)toggleNd(w.dataset.d);return}
+    const b=e.target.closest('.it,.wa,.wp');if(!b)return;
+    if(b.classList.contains('wp'))return pasteTo(b.dataset.d);
+    S.sel=b.dataset.d;useP(b);b.classList.contains('wa')?openEdit(-1):openEdit(+b.dataset.i)};
+  $('#bNd').onclick=()=>{S.md=S.md==='nd'?'':'nd';render()};$('#bZs').onclick=()=>{S.md=S.md==='z'?'':'z';render()};$('#bCx').onclick=()=>{S.md=S.md==='c'?'':'c';render()};$('#bYs').onclick=openYs;$('#bRc').onclick=()=>{S.md=S.md==='r'?'':'r';render()};$('#bMg').onclick=openMg;$('#mgs').onclick=openMg;$('#bSd').onclick=()=>{if(S.md==='s'){S.md='';render()}else openSd()};$('#sds').onclick=openSd;
+  $('#cxs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t,p=P();if(!t)S.cxSel=[];else{S.cxSel=S.cxSel.includes(t)?S.cxSel.filter(x=>x!==t):[...S.cxSel,t];if(p&&S.cxSel.length>=(p.teams||[]).length)S.cxSel=[]}render()};
+  $('#bar').onclick=e=>{const id=e.target.id;if(id==='bClr'){S.clip=null;render()}else if(id==='bUn')undoOp()};
+  $('#wk').addEventListener('mouseover',e=>{const w=e.target.closest('.wd'),c=e.target.closest('.it');S.hov=w?{d:w.dataset.d,i:c?+c.dataset.i:null}:null});
+  $('#wk').addEventListener('pointerdown',dragDown);
+  $('#wk').addEventListener('contextmenu',e=>{if(e.target.closest('.it'))e.preventDefault()});
+  document.addEventListener('pointermove',dragMove);document.addEventListener('pointerup',dragUp);document.addEventListener('pointercancel',dragUp);
+  document.addEventListener('touchmove',e=>{if(DR.a)e.preventDefault()},{passive:false});
+  document.addEventListener('keydown',e=>{if(S.view!=='week'||S.ro||$('#dlg').open||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||''))return;
+    if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
+    if(k==='c'&&S.hov&&S.hov.i!=null){e.preventDefault();copyItem(S.hov.d,S.hov.i)}
+    else if(k==='v'&&S.hov&&S.clip){e.preventDefault();pasteTo(S.hov.d)}
+    else if(k==='z'&&S.undoOp){e.preventDefault();undoOp()}});
+  $('#bVw').onclick=()=>{S.view=S.view==='week'?'month':'week';try{localStorage.setItem('kc_view',S.view)}catch(x){}render()};
+  $('#sP').onchange=e=>{S.pid=e.target.value;try{localStorage.setItem('kc_pid',S.pid)}catch(x){}render()};
+  const mv=n=>{const d=new Date(S.y,S.m+n,1);S.y=d.getFullYear();S.m=d.getMonth();render()};
+  $('#bPv').onclick=()=>mv(-1);$('#bNx').onclick=()=>mv(1);$('#bTd').onclick=()=>{const t=new Date();S.y=t.getFullYear();S.m=t.getMonth();S.sel=ymd(t);render()};
+  $('#bSt').onclick=openSet;$('#fi').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importJson(f)};
+  render();
+  firebase.initializeApp(FIREBASE_CONFIG);const auth=firebase.auth(),db=firebase.firestore();
+  db.enablePersistence&&db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+  $('#bLogin').onclick=()=>{$('#lm').textContent='';auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>$('#lm').textContent='ログインできませんでした（'+(e.code||'エラー')+'）')};
+  auth.onAuthStateChanged(u=>{if(u)start(db,u);else $('#login').hidden=false});
+}
+init();
+</script></body></html>
