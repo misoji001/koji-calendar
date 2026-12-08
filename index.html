@@ -82,7 +82,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .pmc.o{background:#f0f0f0;color:#999}
 .pmd{display:flex;gap:1mm;align-items:baseline;flex-wrap:wrap;margin-bottom:.5mm}.pmd b{font-size:1.45em}.pmd span{font-size:.9em}
 .pi{border-left:1.2mm solid #999;padding-left:.8mm;margin-bottom:.4mm;overflow:hidden}.pi div{overflow-wrap:anywhere}.pi.cx{text-decoration:line-through;opacity:.6}
-.pmo{font-size:.9em;color:#555}
+.pmo{font-size:.9em;color:#555}.ptg{display:inline-block;color:#fff;border-radius:.6mm;padding:0 .8mm;margin-right:.6mm;font-size:.95em;line-height:1.2}
 .pw{display:grid;grid-template-columns:repeat(7,1fr);height:182mm;border:.25mm solid #666;font-size:var(--pf,7.5pt);background:#fff;color:#000}
 .pwc{border-right:.25mm solid #666;overflow:hidden;padding:.8mm;min-width:0;box-sizing:border-box}
 .pwh{font-weight:700;border-bottom:.25mm solid #666;margin-bottom:1mm;padding-bottom:.6mm}.pmk{font-weight:400;font-size:.9em;margin-left:1mm}
@@ -256,9 +256,9 @@ function openMg(){const dlg=$('#dlg'),ps=Object.entries(S.projects).sort((a,b)=>
 function marksTxt(m){return[m.ys?'⛔':'',m.sd?'左右':'',m.adj?'協力願い':'',m.rc?'RCS済み':''].filter(Boolean).join(' ')}
 function prNames(){return S.merge?S.merge.map(pn).join('・'):pn(S.pid)}
 function prItem(o,k){const x=o.x,t=teamOf(o.p,x.team),a=autoOf(o.p,x,k),rt=rteamOf(o.p,x.rteam),
-  l1=(S.merge?pn(o.pid)+'・':'')+t.name+' '+(a.line||zlist(x).join('、')||'（規制未設定）'),
-  l2=[x.cx?'中止':'',rt?rt.name:'',a.kp?'KP '+a.kp:'',fmtTime(a.time)].filter(Boolean).join('　');
-  return '<div class="pi'+(x.cx?' cx':'')+'" style="border-left-color:'+esc(t.color)+'"><div>'+esc(l1)+'</div><div>'+esc(l2)+'</div></div>'}
+  tg=(n,c)=>'<span class="ptg" style="background:'+esc(c)+'">'+esc(n)+'</span>',
+  l2=[x.cx?'中止':'',a.kp?'KP '+a.kp:'',fmtTime(a.time)].filter(Boolean).join('　');
+  return '<div class="pi'+(x.cx?' cx':'')+'" style="border-left-color:'+esc(t.color)+'"><div>'+(S.merge?tg(pn(o.pid),'#455a64'):'')+tg(t.name,t.color)+(rt?tg(rt.name,rt.color):'')+esc(a.line||zlist(x).join('、')||'（規制未設定）')+'</div>'+(l2?'<div>'+esc(l2)+'</div>':'')+'</div>'}
 function prDayBg(k){const n=isNd(k),z=isZs(k);return n&&z?'background:linear-gradient(90deg,var(--nd) 50%,var(--zc) 50%)':n?'background:var(--nd)':z?'background:var(--zc)':''}
 function prMonth(y,mo,cap){const first=new Date(y,mo,1),dim=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7,W=Math.ceil((off+dim)/7),st=new Date(y,mo,1-off),M=marksData(),cells=[],rowMax=Array(W).fill(0);
   for(let i=0;i<W*7;i++){const d=new Date(st.getFullYear(),st.getMonth(),st.getDate()+i),k=ymd(d),inM=d.getMonth()===mo,vi=inM?viewItems(k):[];cells.push({d,k,inM,vi});rowMax[Math.floor(i/7)]=Math.max(rowMax[Math.floor(i/7)],vi.length)}
@@ -273,7 +273,7 @@ function prWeek(k0){const[st,en]=prWeekRange(k0),M=marksData(),f=d=>(d.getMonth(
   let h='<div class="prt-t">'+st.getFullYear()+'年 '+f(st)+'～'+f(en)+'　'+esc(prNames())+'</div><div class="pw">';
   for(let n=0;n<7;n++){const d=new Date(st.getFullYear(),st.getMonth(),st.getDate()+n),k=ymd(d),m=marksAt(k,M),mt=marksTxt(m);
     h+='<div class="pwc" style="'+prDayBg(k)+'"><div class="pwh">'+f(d)+'（'+WD[d.getDay()]+'）'+markTags(k)+(mt?'<span class="pmk">'+esc(mt)+'</span>':'')+'</div>'
-      +ysOn(ysAll(pids),k).map(ysCard).join('')+sdOn(k,pids).map(sdCard).join('')+viewItems(k).map(o=>card(o.p,o.x,o.i,k,true,o.pid)).join('')+'</div>'}
+      +viewItems(k).map(o=>card(o.p,o.x,o.i,k,true,o.pid)).join('')+'</div>'}
   return h+'</div>'}
 function runPrint(mode,arg){let el=$('#prt');if(el)el.remove();el=document.createElement('div');el.id='prt';document.body.appendChild(el);
   const setF=v=>el.style.setProperty('--pf',v+'pt'),measure=()=>{el.style.cssText='display:block;position:fixed;left:-9999px;top:0;width:281mm'},done=f=>{el.style.cssText='';setF(f)};
