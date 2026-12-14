@@ -42,7 +42,7 @@ body[data-v=week] #cal,body[data-v=week] #day{display:none}body[data-v=week] #wk
 .c.nd{background:var(--nd);color:#333}.c.zs{background:var(--zc);color:#333}.c.nd.zs{background:linear-gradient(90deg,var(--nd) 50%,var(--zc) 50%)}.c.nd.sel,.c.zs.sel{outline:2px solid var(--g);outline-offset:-2px}
 .wd.nd,.wd.nd .wh{background:var(--nd);color:#333}.wd.zs,.wd.zs .wh{background:var(--zc);color:#333}.wd.nd.zs,.wd.nd.zs .wh{background:linear-gradient(90deg,var(--nd) 50%,var(--zc) 50%);color:#333}
 .tag.mkn,.tag.mkz{color:#333;border:1px solid rgba(0,0,0,.3);font-weight:600;font-size:11px;margin:0 0 0 6px;white-space:nowrap}.tag.mkn{background:var(--nd)}.tag.mkz{background:var(--zc)}
-.m .tag{font-size:11px;margin-right:6px}.gr{font-size:13px;font-weight:600;margin-bottom:3px}
+.m .tag{font-size:11px;margin-right:6px}.gr{font-size:13px;font-weight:600;margin-bottom:3px}.zr{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}.zb{display:inline-block;border:1px solid var(--tc,#999);border-radius:6px;padding:0 8px;font-size:12px;font-weight:600;cursor:pointer;background:transparent;color:var(--ink)}.zb.on{background:var(--tc,#999);color:#fff}#prt .zb{cursor:default}
 .c{position:relative;overflow:hidden}.it{position:relative;overflow:hidden}
 .c.cx::after,.it.cx::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.8;background:linear-gradient(to top right,transparent calc(50% - 5px),var(--cx) calc(50% - 5px),var(--cx) calc(50% + 5px),transparent calc(50% + 5px))}
 .dots i.x{opacity:.3}.dots i.y{background:#607d8b;border-radius:2px}.dots i.s{background:#1565c0;border-radius:2px}.sdm{position:absolute;right:3px;bottom:2px;font-weight:700;font-size:13px;color:#1565c0;background:rgba(21,101,192,.14);border-radius:4px;padding:0 4px;pointer-events:none}
@@ -112,7 +112,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const WD=['日','月','火','水','木','金','土'];
 const DEF_TEAMS=[{id:'t1',name:'1班',color:'#2e7d32'},{id:'t2',name:'2班',color:'#1565c0'},{id:'t3',name:'3班',color:'#ef6c00'}];
-const S={noday:{},settings:{},md:'',merge:null,cxSel:[],clip:null,undoOp:null,hov:null,view:(()=>{try{return(matchMedia('(max-width:700px)').matches||matchMedia('(pointer:coarse)').matches)?'month':'week'}catch(e){return'month'}})(),db:null,ro:true,projects:{},days:{},pid:null,sel:ymd(new Date()),y:new Date().getFullYear(),m:new Date().getMonth()};
+const S={zx:{},noday:{},settings:{},md:'',merge:null,cxSel:[],clip:null,undoOp:null,hov:null,view:(()=>{try{return(matchMedia('(max-width:700px)').matches||matchMedia('(pointer:coarse)').matches)?'month':'week'}catch(e){return'month'}})(),db:null,ro:true,projects:{},days:{},pid:null,sel:ymd(new Date()),y:new Date().getFullYear(),m:new Date().getMonth()};
 const P=()=>S.projects[S.pid]||null;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2800)}
@@ -283,7 +283,7 @@ function prWeek(k0){const[st,en]=prWeekRange(k0),M=marksData(),f=d=>(d.getMonth(
   let h='<div class="prt-t">'+st.getFullYear()+'年 '+f(st)+'～'+f(en)+'　'+esc(prNames())+'</div><div class="pw">';
   for(let n=0;n<7;n++){const d=new Date(st.getFullYear(),st.getMonth(),st.getDate()+n),k=ymd(d),m=marksAt(k,M),mt=marksTxt(m);
     h+='<div class="pwc" style="'+prDayBg(k)+'"><div class="pwh">'+f(d)+'（'+WD[d.getDay()]+'）'+markTags(k)+(mt?'<span class="pmk">'+esc(mt)+'</span>':'')+'</div>'
-      +viewItems(k).map(o=>card(o.p,o.x,o.i,k,true,o.pid)).join('')+'</div>'}
+      +viewItems(k).map(o=>card(o.p,o.x,o.i,k,true,o.pid,true)).join('')+'</div>'}
   return h+'</div>'}
 function runPrint(mode,arg){let el=$('#prt');if(el)el.remove();el=document.createElement('div');el.id='prt';document.body.appendChild(el);
   const setF=v=>el.style.setProperty('--pf',v+'pt'),measure=()=>{el.style.cssText='display:block;position:fixed;left:-9999px;top:0;width:281mm'},done=f=>{el.style.cssText='';setF(f)};
@@ -341,14 +341,20 @@ function renderDay(){
 function dayItems(p,k){return(((S.days[S.pid+'_'+k]||{}).items)||[]).map((x,i)=>({x,i})).sort((a,b)=>{
   const ta=(p.teams||[]).findIndex(t=>t.id===a.x.team),tb=(p.teams||[]).findIndex(t=>t.id===b.x.team);return ta-tb||fmtTime(autoOf(p,a.x,k).time).localeCompare(fmtTime(autoOf(p,b.x,k).time))})}
 function fmtTime(t){const m=String(t||'').match(/^\s*(\d{1,2}):?(\d{2})\s*[-～~〜ー－—]\s*(\d{1,2}):?(\d{2})\s*$/);return m?pad(+m[1])+':'+m[2]+'～'+pad(+m[3])+':'+m[4]:String(t||'')}
-function card(p,x,i,k,full,pid){const t=teamOf(p,x.team),a=autoOf(p,x,k),ls=String(x.content||'').split('\n').map(s=>s.trimEnd()),
+function card(p,x,i,k,full,pid,exp){const t=teamOf(p,x.team),a=autoOf(p,x,k),ls=String(x.content||'').split('\n').map(s=>s.trimEnd()),
   body=full?ls.join('\n').replace(/^\n+|\n+$/g,''):ls.filter(s=>s.trim()).slice(0,2).join('\n'),
   rt=rteamOf(p,x.rteam),rtTag=rt?'<span class="tag" style="--tc:'+esc(rt.color)+'">'+esc(rt.name)+'</span>':'',
-  rows=a.hit?a.items.map(z=>[z.first?z.no:'',z.line,z.kp?'KP '+z.kp:'',fmtTime(z.time)].filter(Boolean).join('　')):[[zlist(x).join('、'),a.kp?'KP '+a.kp:'',fmtTime(a.time)].filter(Boolean).join('　')],
-  subH=rows.map((r,n)=>(r||(n===0&&rtTag))?'<div class="m'+(a.hit?' zl':'')+'">'+(n===0?rtTag:'')+esc(r)+'</div>':'').join(''),
-  gr=[x.gt,x.gp].filter(Boolean).join('　');
-  return '<button type="button" class="it'+(x.cx?' cx':'')+'" data-i="'+i+'" data-d="'+k+'" data-p="'+esc(pid||S.pid)+'" style="--tc:'+esc(t.color)+'">'+(gr?'<div class="gr">集合　'+esc(gr)+'</div>':'')+pnTag(pid)+'<span class="tag">'+esc(t.name)+'</span>'+(x.cx?'<span class="tag" style="--tc:var(--cx)">中止</span>':'')+(a.hit?'':'<b>'+esc(a.line||zlist(x).join('、')||'（規制未設定）')+'</b>')+subH
+  gr=[x.gt,x.gp].filter(Boolean).join('　'),nos=zlist(x),base=(pid||S.pid)+'|'+k+'|'+(x.id||i)+'|',grp={};
+  a.items.forEach(z=>(grp[z.no]=grp[z.no]||[]).push(z));
+  const fm=z=>[z.line,z.kp?'KP '+z.kp:'',fmtTime(z.time)].filter(Boolean).join('　'),
+  det=(no,n)=>(grp[no]&&grp[no].length?grp[no].map(fm):(n===0?[fm({line:a.line,kp:a.kp,time:a.time})]:[])).filter(Boolean),
+  zb=nos.length?'<div class="zr">'+nos.map(no=>{const key=base+no,on=exp||S.zx[key];return '<span class="zb'+(on?' on':'')+'" role="button" data-zx="'+esc(key)+'">'+esc(no)+'</span>'}).join('')+'</div>'
+    +nos.map((no,n)=>{const key=base+no,on=exp||S.zx[key],ds=det(no,n);return ds.length?'<div class="m zl" data-zd="'+esc(key)+'"'+(on?'':' style="display:none"')+'>'+(nos.length>1?esc(no)+'：':'')+ds.map(esc).join('<br>')+'</div>':''}).join('')
+    :(a.line||a.kp||a.time?'<div class="m zl">'+esc(fm({line:a.line,kp:a.kp,time:a.time}))+'</div>':'<b>（規制未設定）</b>');
+  return '<button type="button" class="it'+(x.cx?' cx':'')+'" data-i="'+i+'" data-d="'+k+'" data-p="'+esc(pid||S.pid)+'" style="--tc:'+esc(t.color)+'">'+pnTag(pid)+'<span class="tag">'+esc(t.name)+'</span>'+rtTag+(x.cx?'<span class="tag" style="--tc:var(--cx)">中止</span>':'')+(gr?'<div class="gr">集合　'+esc(gr)+'</div>':'')+zb
    +(x.place?'<div class="m">📍'+esc(x.place)+'</div>':'')+(body?'<div style="white-space:pre-wrap">'+esc(body)+'</div>':'')+((x.members||[]).length?'<div class="m">👷 '+esc(x.members.join('、'))+'</div>':'')+'</button>'}
+function zxToggle(b){const key=b.dataset.zx,on=!S.zx[key];if(on)S.zx[key]=1;else delete S.zx[key];const it=b.closest('.it');
+  if(it)it.querySelectorAll('[data-zd]').forEach(d=>{if(d.dataset.zd===key)d.style.display=on?'':'none'});b.classList.toggle('on',on)}
 function renderWeek(){
   const p=P(),el=$('#wk');if(document.body.dataset.v!=='week')return;const M=marksData();
   if(!p){el.innerHTML='<div class="empty">工事がありません。⚙から工事を追加してください。</div>';return}
@@ -616,8 +622,9 @@ function dragUp(e){clearTimeout(DR.t);if(!DR.src)return;
   DR.src=null}
 function init(){
   $('#grid').onclick=e=>{const b=e.target.closest('.c');if(!b)return;if(S.md==='s')return sdSet(b.dataset.d);if(S.md==='r')return rcsSet(b.dataset.d);if(S.md==='c'){S.sel=b.dataset.d;const d=new Date(S.sel+'T00:00:00');S.y=d.getFullYear();S.m=d.getMonth();return cxDay(S.sel)}if(S.md)return toggleNd(b.dataset.d);S.sel=b.dataset.d;const d=new Date(S.sel+'T00:00:00');S.y=d.getFullYear();S.m=d.getMonth();render()};
-  $('#day').onclick=e=>{const yb=e.target.closest('[data-ys]');if(yb)return openYsDay(yb.dataset.ys);const sb=e.target.closest('[data-sdv]');if(sb)return openSdDay(sb.dataset.sdv);const b=e.target.closest('.it');if(b){if(S.md==='c')return cxItem(S.sel,+b.dataset.i);useP(b);return openEdit(+b.dataset.i)};if(e.target.id==='bAdd')openEdit(-1)};
+  $('#day').onclick=e=>{const zx=e.target.closest('[data-zx]');if(zx)return zxToggle(zx);const yb=e.target.closest('[data-ys]');if(yb)return openYsDay(yb.dataset.ys);const sb=e.target.closest('[data-sdv]');if(sb)return openSdDay(sb.dataset.sdv);const b=e.target.closest('.it');if(b){if(S.md==='c')return cxItem(S.sel,+b.dataset.i);useP(b);return openEdit(+b.dataset.i)};if(e.target.id==='bAdd')openEdit(-1)};
   $('#wk').onclick=e=>{if(Date.now()-DR.end<350)return;
+    const zx=e.target.closest('[data-zx]');if(zx)return zxToggle(zx);
     const yb=e.target.closest('[data-ys]');if(yb)return openYsDay(yb.dataset.ys);
     const sb=e.target.closest('[data-sdv]');if(sb)return openSdDay(sb.dataset.sdv);
     if(S.md){const it=e.target.closest('.it'),w=e.target.closest('.wd');
