@@ -135,7 +135,7 @@ function sdId(pid,route,dir){return 's_'+pid+'_'+btoa(unescape(encodeURIComponen
 function sdAll(pids){pids=pids||[S.pid];const o=[];Object.keys(S.noday).forEach(id=>{if(id.indexOf('s_')!==0)return;const d=S.noday[id];if(!d||!pids.includes(d.pid))return;o.push(Object.assign({id},d))});return o}
 function sdOn(k,pids){const o=[];sdAll(pids).forEach(d=>{const v=(d.days||{})[k];if(v)o.push({id:d.id,pid:d.pid,route:d.route||'',dir:d.dir||'',side:v,adj:!!(d.adj||{})[k]})});return o}
 function sdCard(r){return '<div class="ys" style="border-left-color:#1565c0;background:rgba(21,101,192,.14)">'+pnTag(r.pid)+'<span class="tag" style="--tc:#1565c0">左右</span><b>'+esc([r.route,r.dir].filter(Boolean).join(' '))+'：'+esc(r.side)+'のみ</b>'+(r.adj?'<span class="tag" style="--tc:#ef6c00;margin-left:6px">協力願い済み</span>':'')+'</div>'}
-function sdBlock(rows,z){return zsegs(z).some(g=>g.side&&g.route&&rows.some(r=>!r.adj&&r.side&&nmz(r.route)===nmz(g.route)&&(!r.dir||nmz(r.dir)===nmz(g.dir))&&nmz(r.side)!==nmz(g.side)))}
+function sdBlock(rows,z){return zsegs(z).some(g=>nmz(g.form).toUpperCase()!=='S'&&g.side&&g.route&&rows.some(r=>!r.adj&&r.side&&nmz(r.route)===nmz(g.route)&&(!r.dir||nmz(r.dir)===nmz(g.dir))&&nmz(r.side)!==nmz(g.side)))}
 function sdTag(k){if(S.md!=='s'||!S.sd)return '';const v=((S.noday[sdId(S.pid,S.sd.route,S.sd.dir)]||{}).days||{})[k];return v?'<span class="tag" style="--tc:#1565c0;margin:0 0 0 6px;font-size:11px">'+esc(v)+'</span>':''}
 function sdSet(k){if(S.ro)return toast('閲覧のみのアカウントでは変更できません');const sd=S.sd;if(!sd||!sd.route)return toast('先に路線・方向・左右を選んでください');
   const id=sdId(S.pid,sd.route,sd.dir),cur=((S.noday[id]||{}).days||{})[k],del=cur===sd.side;
