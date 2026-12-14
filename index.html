@@ -43,7 +43,7 @@ body[data-v=week] #cal,body[data-v=week] #day{display:none}body[data-v=week] #wk
 .wd.nd,.wd.nd .wh{background:var(--nd);color:#333}.wd.zs,.wd.zs .wh{background:var(--zc);color:#333}.wd.nd.zs,.wd.nd.zs .wh{background:linear-gradient(90deg,var(--nd) 50%,var(--zc) 50%);color:#333}
 .tag.mkn,.tag.mkz{color:#333;border:1px solid rgba(0,0,0,.3);font-weight:600;font-size:11px;margin:0 0 0 6px;white-space:nowrap}.tag.mkn{background:var(--nd)}.tag.mkz{background:var(--zc)}
 .m .tag{font-size:11px;margin-right:6px}.gr{font-size:13px;font-weight:600;margin-bottom:3px}.zr{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}.zb{display:inline-block;border:1px solid var(--tc,#999);border-radius:6px;padding:0 8px;font-size:12px;font-weight:600;cursor:pointer;background:transparent;color:var(--ink)}.zb.on{background:var(--tc,#999);color:#fff}#prt .zb{cursor:default}
-.hd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-bottom:2px}.hd .tag{margin:0}.it .zb{border-radius:4px;padding:0 6px;line-height:1.5}.it .zb::after{content:" ▸";font-size:10px}.it .zb.on::after{content:" ▾"}#prt .zb::after{content:none!important}
+.zq{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}.hd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-bottom:2px}.hd .tag{margin:0}.it .zb{border-radius:4px;padding:0 6px;line-height:1.5}.it .zb::after{content:" ▸";font-size:10px}.it .zb.on::after{content:" ▾"}#prt .zb::after{content:none!important}
 
 .c{position:relative;overflow:hidden}.it{position:relative;overflow:hidden}
 .c.cx::after,.it.cx::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.8;background:linear-gradient(to top right,transparent calc(50% - 5px),var(--cx) calc(50% - 5px),var(--cx) calc(50% + 5px),transparent calc(50% + 5px))}
@@ -361,7 +361,7 @@ function card(p,x,i,k,full,pid,exp,ab){const t=teamOf(p,x.team),a=autoOf(p,x,k),
   cxTag=x.cx?'<span class="tag" style="--tc:var(--cx)">中止</span>':'';
   return '<button type="button" class="it'+(x.cx?' cx':'')+'" data-i="'+i+'" data-d="'+k+'" data-p="'+esc(pid||S.pid)+'" style="--tc:'+esc(t.color)+'">'
    +'<div class="hd">'+pnTag(pid)+'<span class="tag">'+esc(t.name)+'</span>'+rtTag+cxTag+'</div>'
-   +(nos.length?'<div class="zr">'+pills+'</div>'+dets:none)
+   +(nos.length?'<div class="zq">'+pills+'</div>'+dets:none)
    +(gr?'<div class="gr">集合　'+esc(gr)+'</div>':'')
    +(x.place?'<div class="m">📍'+esc(x.place)+'</div>':'')+(body?'<div style="white-space:pre-wrap">'+esc(body)+'</div>':'')+((x.members||[]).length?'<div class="m">👷 '+esc(x.members.join('、'))+'</div>':'')+'</button>'}
 function zxToggle(b){const key=b.dataset.zx,on=!S.zx[key];if(on)S.zx[key]=1;else delete S.zx[key];const it=b.closest('.it');
