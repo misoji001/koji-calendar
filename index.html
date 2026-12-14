@@ -269,7 +269,7 @@ function prItem(o,k,ab){const x=o.x,t=teamOf(o.p,x.team),a=autoOf(o.p,x,k),rt=rt
   tg=(n,c)=>'<span class="ptg" style="background:'+esc(c)+'">'+esc(n)+'</span>',
   gr=[x.gt,x.gp].filter(Boolean).join(' '),
   cl=String(x.content||'').split('\n').map(q=>q.trim()).filter(Boolean),
-  ct=ab?cl.slice(0,2).join(' ／ ')+(cl.length>2?' …':''):cl.join(' ／ '),
+  ct=cl.join(' ／ '),
   lz=nos.length?'規制図 '+nos.join('、'):((ab||!a.line)?'（規制未設定）':''),
   l2=[x.cx?'中止':'',ab?'':(a.kp?'KP '+a.kp:''),ab?'':fmtTime(a.time)].filter(Boolean).join('　'),
   l3=[x.place?'【'+x.place+'】':'',ct].filter(Boolean).join(' '),
@@ -349,7 +349,7 @@ function dayItems(p,k){return(((S.days[S.pid+'_'+k]||{}).items)||[]).map((x,i)=>
   const ta=(p.teams||[]).findIndex(t=>t.id===a.x.team),tb=(p.teams||[]).findIndex(t=>t.id===b.x.team);return ta-tb||fmtTime(autoOf(p,a.x,k).time).localeCompare(fmtTime(autoOf(p,b.x,k).time))})}
 function fmtTime(t){const m=String(t||'').match(/^\s*(\d{1,2}):?(\d{2})\s*[-～~〜ー－—]\s*(\d{1,2}):?(\d{2})\s*$/);return m?pad(+m[1])+':'+m[2]+'～'+pad(+m[3])+':'+m[4]:String(t||'')}
 function card(p,x,i,k,full,pid,exp,ab){const t=teamOf(p,x.team),a=autoOf(p,x,k),ls=String(x.content||'').split('\n').map(s=>s.trimEnd()),qs=ls.filter(s=>s.trim()),
-  body=exp?ls.join('\n').replace(/^\n+|\n+$/g,''):qs.slice(0,2).join('\n')+(qs.length>2?' …':''),
+  body=ls.join('\n').replace(/^\n+|\n+$/g,''),
   rt=rteamOf(p,x.rteam),rtTag=rt?'<span class="tag" style="--tc:'+esc(rt.color)+'">'+esc(rt.name)+'</span>':'',
   gr=[x.gt,x.gp].filter(Boolean).join('　'),nos=zlist(x),base=(pid||S.pid)+'|'+k+'|'+(x.id||i)+'|',grp={};
   a.items.forEach(z=>(grp[z.no]=grp[z.no]||[]).push(z));
