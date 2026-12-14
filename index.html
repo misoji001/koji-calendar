@@ -265,16 +265,21 @@ function openMg(){const dlg=$('#dlg'),ps=Object.entries(S.projects).sort((a,b)=>
   if(!dlg.open)dlg.showModal()}
 function marksTxt(m){return[m.ys?'⛔':'',m.yx?'除外申請':'',m.sd?'左右':'',m.adj?'協力願い':'',m.rc?'RCS済み':''].filter(Boolean).join(' ')}
 function prNames(){return S.merge?S.merge.map(pn).join('・'):pn(S.pid)}
-function prItem(o,k,ab){const x=o.x,t=teamOf(o.p,x.team),a=autoOf(o.p,x,k),rt=rteamOf(o.p,x.rteam),nos=zlist(x),
+function prItem(o,k,ab){const x=o.x,t=teamOf(o.p,x.team),a=autoOf(o.p,x,k),rt=rteamOf(o.p,x.rteam),nos=zlist(x),grp={},
   tg=(n,c)=>'<span class="ptg" style="background:'+esc(c)+'">'+esc(n)+'</span>',
   gr=[x.gt,x.gp].filter(Boolean).join(' '),
   cl=String(x.content||'').split('\n').map(q=>q.trim()).filter(Boolean),
   ct=cl.join(' ／ '),
   lz=nos.length?'規制図 '+nos.join('、'):((ab||!a.line)?'（規制未設定）':''),
-  l2=[x.cx?'中止':'',ab?'':(a.kp?'KP '+a.kp:''),ab?'':fmtTime(a.time)].filter(Boolean).join('　'),
+  fm=z=>[z.line,z.kp?'KP '+z.kp:'',fmtTime(z.time)].filter(Boolean).join('　'),
+  det=(no,n)=>(grp[no]&&grp[no].length?grp[no].map(fm):(n===0?[fm({line:a.line,kp:a.kp,time:a.time})]:[])).filter(Boolean),
+  hasD=!ab&&nos.length>0;
+  a.items.forEach(z=>(grp[z.no]=grp[z.no]||[]).push(z));
+  const dt=hasD?nos.map((no,n)=>det(no,n).map((s,j)=>(j===0&&nos.length>1?no+'：':'')+s)).reduce((r,v)=>r.concat(v),[]):[],
+  l2=[x.cx?'中止':'',(ab||hasD)?'':(a.kp?'KP '+a.kp:''),(ab||hasD)?'':fmtTime(a.time)].filter(Boolean).join('　'),
   l3=[x.place?'【'+x.place+'】':'',ct].filter(Boolean).join(' '),
   l4=(x.members||[]).length?'人員：'+x.members.join('、'):'';
-  return '<div class="pi'+(x.cx?' cx':'')+'" style="border-left-color:'+esc(t.color)+'"><div>'+(S.merge?tg(pn(o.pid),'#455a64'):'')+tg(t.name,t.color)+(rt?tg(rt.name,rt.color):'')+(ab?'':esc(a.line||''))+'</div>'+(lz?'<div>'+esc(lz)+'</div>':'')+(gr?'<div>'+esc('集合 '+gr)+'</div>':'')+(l2?'<div>'+esc(l2)+'</div>':'')+(l3?'<div>'+esc(l3)+'</div>':'')+(l4?'<div>'+esc(l4)+'</div>':'')+'</div>'}
+  return '<div class="pi'+(x.cx?' cx':'')+'" style="border-left-color:'+esc(t.color)+'"><div>'+(S.merge?tg(pn(o.pid),'#455a64'):'')+tg(t.name,t.color)+(rt?tg(rt.name,rt.color):'')+((ab||hasD)?'':esc(a.line||''))+'</div>'+(lz?'<div>'+esc(lz)+'</div>':'')+dt.map(s=>'<div>'+esc(s)+'</div>').join('')+(gr?'<div>'+esc('集合 '+gr)+'</div>':'')+(l2?'<div>'+esc(l2)+'</div>':'')+(l3?'<div>'+esc(l3)+'</div>':'')+(l4?'<div>'+esc(l4)+'</div>':'')+'</div>'}
 function prDayBg(k){const n=isNd(k),z=isZs(k);return n&&z?'background:linear-gradient(90deg,var(--nd) 50%,var(--zc) 50%)':n?'background:var(--nd)':z?'background:var(--zc)':''}
 function prMonth(y,mo,cap,ab){const first=new Date(y,mo,1),dim=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7,W=Math.ceil((off+dim)/7),st=new Date(y,mo,1-off),M=marksData(),cells=[],rowMax=Array(W).fill(0);
   for(let i=0;i<W*7;i++){const d=new Date(st.getFullYear(),st.getMonth(),st.getDate()+i),k=ymd(d),inM=d.getMonth()===mo,vi=inM?viewItems(k):[];cells.push({d,k,inM,vi});rowMax[Math.floor(i/7)]=Math.max(rowMax[Math.floor(i/7)],vi.length)}
