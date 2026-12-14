@@ -43,6 +43,8 @@ body[data-v=week] #cal,body[data-v=week] #day{display:none}body[data-v=week] #wk
 .wd.nd,.wd.nd .wh{background:var(--nd);color:#333}.wd.zs,.wd.zs .wh{background:var(--zc);color:#333}.wd.nd.zs,.wd.nd.zs .wh{background:linear-gradient(90deg,var(--nd) 50%,var(--zc) 50%);color:#333}
 .tag.mkn,.tag.mkz{color:#333;border:1px solid rgba(0,0,0,.3);font-weight:600;font-size:11px;margin:0 0 0 6px;white-space:nowrap}.tag.mkn{background:var(--nd)}.tag.mkz{background:var(--zc)}
 .m .tag{font-size:11px;margin-right:6px}.gr{font-size:13px;font-weight:600;margin-bottom:3px}.zr{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}.zb{display:inline-block;border:1px solid var(--tc,#999);border-radius:6px;padding:0 8px;font-size:12px;font-weight:600;cursor:pointer;background:transparent;color:var(--ink)}.zb.on{background:var(--tc,#999);color:#fff}#prt .zb{cursor:default}
+.hd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-bottom:2px}.hd .tag{margin:0}.hd .gi{font-size:13px;font-weight:600}.hd .zb{border-radius:4px;padding:0 6px;line-height:1.5}.hd .zb::after{content:" ▸";font-size:10px}.hd .zb.on::after{content:" ▾"}
+
 .c{position:relative;overflow:hidden}.it{position:relative;overflow:hidden}
 .c.cx::after,.it.cx::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.8;background:linear-gradient(to top right,transparent calc(50% - 5px),var(--cx) calc(50% - 5px),var(--cx) calc(50% + 5px),transparent calc(50% + 5px))}
 .dots i.x{opacity:.3}.dots i.y{background:#607d8b;border-radius:2px}.dots i.s{background:#1565c0;border-radius:2px}.sdm{position:absolute;right:3px;bottom:2px;font-weight:700;font-size:13px;color:#1565c0;background:rgba(21,101,192,.14);border-radius:4px;padding:0 4px;pointer-events:none}
@@ -341,18 +343,21 @@ function renderDay(){
 function dayItems(p,k){return(((S.days[S.pid+'_'+k]||{}).items)||[]).map((x,i)=>({x,i})).sort((a,b)=>{
   const ta=(p.teams||[]).findIndex(t=>t.id===a.x.team),tb=(p.teams||[]).findIndex(t=>t.id===b.x.team);return ta-tb||fmtTime(autoOf(p,a.x,k).time).localeCompare(fmtTime(autoOf(p,b.x,k).time))})}
 function fmtTime(t){const m=String(t||'').match(/^\s*(\d{1,2}):?(\d{2})\s*[-～~〜ー－—]\s*(\d{1,2}):?(\d{2})\s*$/);return m?pad(+m[1])+':'+m[2]+'～'+pad(+m[3])+':'+m[4]:String(t||'')}
-function card(p,x,i,k,full,pid,exp){const t=teamOf(p,x.team),a=autoOf(p,x,k),ls=String(x.content||'').split('\n').map(s=>s.trimEnd()),
-  body=full?ls.join('\n').replace(/^\n+|\n+$/g,''):ls.filter(s=>s.trim()).slice(0,2).join('\n'),
+function card(p,x,i,k,full,pid,exp){const t=teamOf(p,x.team),a=autoOf(p,x,k),ls=String(x.content||'').split('\n').map(s=>s.trimEnd()),qs=ls.filter(s=>s.trim()),
+  body=exp?ls.join('\n').replace(/^\n+|\n+$/g,''):qs.slice(0,2).join('\n')+(qs.length>2?' …':''),
   rt=rteamOf(p,x.rteam),rtTag=rt?'<span class="tag" style="--tc:'+esc(rt.color)+'">'+esc(rt.name)+'</span>':'',
   gr=[x.gt,x.gp].filter(Boolean).join('　'),nos=zlist(x),base=(pid||S.pid)+'|'+k+'|'+(x.id||i)+'|',grp={};
   a.items.forEach(z=>(grp[z.no]=grp[z.no]||[]).push(z));
   const fm=z=>[z.line,z.kp?'KP '+z.kp:'',fmtTime(z.time)].filter(Boolean).join('　'),
   det=(no,n)=>(grp[no]&&grp[no].length?grp[no].map(fm):(n===0?[fm({line:a.line,kp:a.kp,time:a.time})]:[])).filter(Boolean),
-  zb=nos.length?'<div class="zr">'+nos.map(no=>{const key=base+no,on=exp||S.zx[key];return '<span class="zb'+(on?' on':'')+'" role="button" data-zx="'+esc(key)+'">'+esc(no)+'</span>'}).join('')+'</div>'
-    +nos.map((no,n)=>{const key=base+no,on=exp||S.zx[key],ds=det(no,n);return ds.length?'<div class="m zl" data-zd="'+esc(key)+'"'+(on?'':' style="display:none"')+'>'+(nos.length>1?esc(no)+'：':'')+ds.map(esc).join('<br>')+'</div>':''}).join('')
-    :(a.line||a.kp||a.time?'<div class="m zl">'+esc(fm({line:a.line,kp:a.kp,time:a.time}))+'</div>':'<b>（規制未設定）</b>');
-  return '<button type="button" class="it'+(x.cx?' cx':'')+'" data-i="'+i+'" data-d="'+k+'" data-p="'+esc(pid||S.pid)+'" style="--tc:'+esc(t.color)+'">'+pnTag(pid)+'<span class="tag">'+esc(t.name)+'</span>'+rtTag+(x.cx?'<span class="tag" style="--tc:var(--cx)">中止</span>':'')+(gr?'<div class="gr">集合　'+esc(gr)+'</div>':'')+zb
-   +(x.place?'<div class="m">📍'+esc(x.place)+'</div>':'')+(body?'<div style="white-space:pre-wrap">'+esc(body)+'</div>':'')+((x.members||[]).length?'<div class="m">👷 '+esc(x.members.join('、'))+'</div>':'')+'</button>'}
+  pills=nos.map(no=>{const key=base+no,on=exp||S.zx[key];return '<span class="zb'+(on?' on':'')+'" role="button" data-zx="'+esc(key)+'">'+esc(no)+'</span>'}).join(''),
+  dets=nos.map((no,n)=>{const key=base+no,on=exp||S.zx[key],ds=det(no,n);return ds.length?'<div class="m zl" data-zd="'+esc(key)+'"'+(on?'':' style="display:none"')+'>'+(nos.length>1?esc(no)+'：':'')+ds.map(esc).join('<br>')+'</div>':''}).join(''),
+  none=a.line||a.kp||a.time?'<div class="m zl">'+esc(fm({line:a.line,kp:a.kp,time:a.time}))+'</div>':'<b>（規制未設定）</b>',
+  cxTag=x.cx?'<span class="tag" style="--tc:var(--cx)">中止</span>':'',
+  op='<button type="button" class="it'+(x.cx?' cx':'')+'" data-i="'+i+'" data-d="'+k+'" data-p="'+esc(pid||S.pid)+'" style="--tc:'+esc(t.color)+'">',
+  tail=(x.place?'<div class="m">📍'+esc(x.place)+'</div>':'')+(body?'<div style="white-space:pre-wrap">'+esc(body)+'</div>':'')+((x.members||[]).length?'<div class="m">👷 '+esc(x.members.join('、'))+'</div>':'')+'</button>';
+  if(exp)return op+pnTag(pid)+'<span class="tag">'+esc(t.name)+'</span>'+rtTag+cxTag+(gr?'<div class="gr">集合　'+esc(gr)+'</div>':'')+(nos.length?'<div class="zr">'+pills+'</div>'+dets:none)+tail;
+  return op+'<div class="hd">'+pnTag(pid)+'<span class="tag">'+esc(t.name)+'</span>'+rtTag+cxTag+(gr?'<span class="gi">集合 '+esc(gr)+'</span>':'')+pills+'</div>'+(nos.length?dets:none)+tail}
 function zxToggle(b){const key=b.dataset.zx,on=!S.zx[key];if(on)S.zx[key]=1;else delete S.zx[key];const it=b.closest('.it');
   if(it)it.querySelectorAll('[data-zd]').forEach(d=>{if(d.dataset.zd===key)d.style.display=on?'':'none'});b.classList.toggle('on',on)}
 function renderWeek(){
