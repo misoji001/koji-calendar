@@ -93,6 +93,13 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #prt .pwc .it{background:#fff;color:#000;box-shadow:none;border:.2mm solid #bbb;border-left:1.2mm solid var(--tc);font-size:1em;padding:.8mm 1mm;margin:0 0 1mm;display:block;width:100%;text-align:left;border-radius:0}
 #prt .pwc .it .m{font-size:.92em}#prt .pwc .ys{font-size:.95em;margin:0 0 1mm;padding:.6mm 1mm}#prt .pwc .ys b{font-size:1em}#prt .pwc .tag{font-size:.9em;padding:0 1mm}
 .ph{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.5pt;line-height:1.35;background:#fff;color:#000}.ph th,.ph td{border:.25mm solid #666;padding:1mm 1.4mm;text-align:left;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap}.ph th{background:#eee}.ph tr{break-inside:avoid}.ph thead{display:table-header-group}
+.rtb{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:4px}
+.rtb button{border:1px solid var(--ln);background:var(--pn);color:var(--ink);border-radius:6px;min-width:30px;height:28px;padding:0 6px;cursor:pointer;font-size:14px}
+.rtb button.sw{width:22px;min-width:22px;height:22px;padding:0;border-radius:50%;border:1px solid rgba(0,0,0,.3)}.rtb button.sw.sq{border-radius:4px}
+.dl .rtb input[type=color]{width:34px;height:28px;padding:1px;border:1px solid var(--ln);border-radius:6px;background:transparent}
+.rte{border:1px solid var(--ln);border-radius:8px;padding:8px;background:var(--bg);min-height:5.5em;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;outline:none;line-height:1.4}.rte.s{min-height:2.8em}
+.rte:focus{border-color:var(--g)}.rte:empty::before{content:attr(data-ph);color:var(--ink2)}
+.zcn{margin-top:2px;white-space:pre-wrap}.zcn b{font-weight:600}
 .pk{display:inline-block;border:.2mm solid #607d8b;background:rgba(120,144,156,.22);border-radius:1mm;padding:0 1.2mm;margin:0 0 0 1mm;font-size:.9em;font-weight:400;line-height:1.3;white-space:nowrap;color:#000}
 .pk.s{border-color:#1565c0;background:rgba(21,101,192,.14)}.pk.a{border-color:#ef6c00;background:rgba(239,108,0,.16)}.pk.r{border-color:#2e7d32;background:#2e7d32;color:#fff}
 .pmd .pk{font-size:.9em}
@@ -124,13 +131,57 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2800)}
 function fsSet(col,id,data){if(!S.db)return;return S.db.collection(col).doc(id).set(data).catch(e=>toast('保存できません（'+(e.code||'エラー')+'）'))}
 function fsDel(col,id){if(!S.db)return;return S.db.collection(col).doc(id).delete().catch(e=>toast('削除できません（'+(e.code||'エラー')+'）'))}
+const noteOf=(p,no)=>{const z=((p&&p.zumen)||[]).find(q=>q.no===no);return z&&z.note?z.note:''};
+/* 文字の色・太字など（安全な書式だけを残して保存・表示する） */
+function rteClean(root){const P=[];let line=false;
+  const nl=()=>{P.push({t:'\n'});line=false};
+  const tx=t=>{if(!t)return;t.split('\n').forEach((q,i)=>{if(i)nl();if(q){P.push({t:q});line=true}})};
+  const BL=/^(DIV|P|LI|UL|OL|H[1-6]|BLOCKQUOTE|PRE|TABLE|TR)$/,ok=v=>/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/i.test(v)&&!/,\s*0\)$/.test(v);
+  const walk=n=>{for(const c of [...n.childNodes]){
+    if(c.nodeType===3){tx(c.nodeValue.replace(/\u00a0/g,' ').replace(/\r/g,''));continue}
+    if(c.nodeType!==1)continue;const tg=c.tagName;
+    if(tg==='SCRIPT'||tg==='STYLE')continue;
+    if(tg==='BR'){if(n!==root&&c===n.lastChild&&BL.test(n.tagName||''))continue;nl();continue}
+    if(BL.test(tg)){if(line)nl();walk(c);if(line||(c.lastChild&&c.lastChild.nodeName==='BR'))nl();continue}
+    const st=c.style||{};let css='';
+    const col=st.color||(tg==='FONT'&&c.getAttribute('color'))||'',bg=st.backgroundColor||'',fw=st.fontWeight||'';
+    if(col&&ok(col))css+='color:'+col+';';
+    if(bg&&ok(bg))css+='background-color:'+bg+';';
+    if(tg==='B'||tg==='STRONG'||fw==='bold'||+fw>=600)css+='font-weight:700;';
+    if(tg==='I'||tg==='EM'||st.fontStyle==='italic')css+='font-style:italic;';
+    const td=st.textDecorationLine||st.textDecoration||'',dc=[];
+    if(tg==='U'||/underline/.test(td))dc.push('underline');if(tg==='S'||tg==='STRIKE'||tg==='DEL'||/line-through/.test(td))dc.push('line-through');
+    if(dc.length)css+='text-decoration:'+dc.join(' ')+';';
+    if(css){P.push({o:'<span style="'+css+'">'});walk(c);P.push({c:1})}else walk(c)}};
+  walk(root);
+  let a=0,b=P.length;const isNl=q=>q.t==='\n';
+  while(a<b&&(P[a].o||P[a].c||isNl(P[a])))a++;
+  let last=-1;P.forEach((q,i)=>{if(q.t!=null&&!isNl(q))last=i});
+  const out=[];P.forEach((q,i)=>{if(isNl(q)&&(i<a||i>last))return;out.push(q)});
+  if(last<0)return{h:'',t:'',rich:false};
+  return{h:out.map(q=>q.o||(q.c?'</span>':esc(q.t))).join(''),t:out.map(q=>q.t||'').join(''),rich:out.some(q=>q.o)}}
+const _rc=new Map();
+function richHtml(h,t){if(!h)return esc(t);let r=_rc.get(h);if(r==null){const tp=document.createElement('template');tp.innerHTML=h;r=rteClean(tp.content).h;if(_rc.size>500)_rc.clear();_rc.set(h,r)}return r}
+const rteInner=(h,t)=>h?richHtml(h,t):esc(t||'');
+const rteState=ed=>{const r=rteClean(ed);return{t:r.t,h:r.rich?r.h:''}};
+function zcnHtml(x){const nos=zlist(x),c=Array.isArray(x.zcn)?x.zcn:[];return nos.map((no,n)=>{const v=c[n];if(!v||!String(v.t||'').trim())return '';return '<div class="zcn"><b>'+esc(no)+'：</b>'+rteInner(v.h,v.t)+'</div>'}).join('')}
+const RTC=['#d32f2f','#ef6c00','#2e7d32','#1565c0','#8e24aa','#000000'],RTB=['#fff59d','#c5e1a5','#ffccbc'];
+function rteBar(){return '<div class="rtb"><button type="button" data-rc="bold" title="太字"><b>B</b></button><button type="button" data-rc="italic" title="斜体"><i>I</i></button><button type="button" data-rc="underline" title="下線"><u>U</u></button>'
+  +RTC.map(c=>'<button type="button" class="sw" data-rc="foreColor" data-v="'+c+'" title="文字色" style="background:'+c+'"></button>').join('')
+  +'<input type="color" data-rc="foreColor" value="#d32f2f" title="好きな文字色を選ぶ">'
+  +RTB.map(c=>'<button type="button" class="sw sq" data-rc="hiliteColor" data-v="'+c+'" title="背景色（蛍光ペン）" style="background:'+c+'"></button>').join('')
+  +'<button type="button" data-rc="removeFormat" title="選択部分の書式をクリア">書式クリア</button></div>'}
+function rteExec(w,cmd,v,nofocus){const ed=w&&w.querySelector('.rte');if(!ed)return;if(!nofocus)ed.focus();const sl=getSelection();if(ed._rg){sl.removeAllRanges();sl.addRange(ed._rg)}
+  try{document.execCommand('styleWithCSS',false,true);document.execCommand(cmd,false,v||null)}catch(e){}
+  ed.dispatchEvent(new Event('input',{bubbles:true}))}
+document.addEventListener('selectionchange',()=>{const sl=getSelection();if(!sl||!sl.rangeCount)return;const r=sl.getRangeAt(0);let n=r.commonAncestorContainer;if(n&&n.nodeType!==1)n=n.parentElement;const ed=n&&n.closest&&n.closest('.rte');if(ed)ed._rg=r.cloneRange()});
 function zlist(it){return Array.isArray(it.zumens)?it.zumens.filter(Boolean):(it.zumen?[it.zumen]:[])}
 function segTime(z,g,k){const w=k&&Array.isArray(g.wt)?g.wt[new Date(k+'T00:00:00').getDay()]:'';return w||g.time||z.time||''}
 function zst(it,n){const v=Array.isArray(it.zsts)?it.zsts[n]:null;return Array.isArray(v)?v:(v&&Array.isArray(v.s)?v.s:null)}
 function autoOf(p,it,k){const zl=zlist(it),ov=(n,m)=>{const q=zst(it,n);if(q)return q[m]||'';return(Array.isArray(it.zts)?it.zts[n]:(n===0?it.time:''))||''};
   const zs=zl.map((no,n)=>({z:((p&&p.zumen)||[]).find(x=>x.no&&x.no===no),n})).filter(o=>o.z);
   if(zs.length){const u=a=>[...new Set(a.filter(Boolean))],items=[];
-    zs.forEach(({z,n})=>zsegs(z).forEach((g,m,arr)=>items.push({no:z.no,first:m===0,multi:arr.length>1,line:segLine(g),kp:g.kp||'',time:ov(n,m)||segTime(z,g,k),mt:segTime(z,g,k)})));
+    zs.forEach(({z,n})=>zsegs(z).forEach((g,m,arr)=>items.push({no:z.no,first:m===0,multi:arr.length>1,line:segLine(g),kp:g.kp||'',time:ov(n,m)||segTime(z,g,k),mt:segTime(z,g,k),note:m===0?(z.note||''):''})));
     return{line:u(items.map(i=>i.line)).join(' ／ '),kp:u(items.map(i=>i.kp)).join(' ／ '),time:u(items.map(i=>i.time)).join('、'),hit:true,items}}
   const m=it.man||{};return{line:m.line||'',kp:m.kp||'',time:m.time||'',hit:false,items:[]}}
 /* ---------- 左右設定（工事ごと・路線×方向×日付） ---------- */
@@ -277,13 +328,13 @@ function prItem(o,k,ab){const x=o.x,t=teamOf(o.p,x.team),a=autoOf(o.p,x,k),rt=rt
   body=String(x.content||'').split('\n').map(q=>q.trimEnd()).join('\n').replace(/^\n+|\n+$/g,''),
   lz=nos.length?'規制図 '+nos.join('、'):((ab||!a.line)?'（規制未設定）':''),
   fm=z=>[z.line,z.kp?'KP '+z.kp:'',fmtTime(z.time)].filter(Boolean).join('　'),
-  det=(no,n)=>(grp[no]&&grp[no].length?grp[no].map(fm):(n===0?[fm({line:a.line,kp:a.kp,time:a.time})]:[])).filter(Boolean),
+  det=(no,n)=>[...(grp[no]&&grp[no].length?grp[no].map(fm):(n===0?[fm({line:a.line,kp:a.kp,time:a.time})]:[])).filter(Boolean),...(noteOf(o.p,no)?['備考：'+noteOf(o.p,no)]:[])],
   hasD=!ab&&nos.length>0;
   a.items.forEach(z=>(grp[z.no]=grp[z.no]||[]).push(z));
   const dt=hasD?nos.map((no,n)=>det(no,n).map((s,j)=>(j===0&&nos.length>1?no+'：':'')+s)).reduce((r,v)=>r.concat(v),[]):[],
   l2=[(ab||hasD)?'':(a.kp?'KP '+a.kp:''),(ab||hasD)?'':fmtTime(a.time)].filter(Boolean).join('　'),
   l4=(x.members||[]).length?'👷 '+x.members.join('、'):'';
-  return '<div class="pi'+(x.cx?' cx':'')+'" style="border-left-color:'+esc(t.color)+'"><div>'+(S.merge?tg(pn(o.pid),'#455a64'):'')+tg(t.name,t.color)+(rt?tg(rt.name,rt.color):'')+(x.cx?tg('中止','#c62828'):'')+((ab||hasD)?'':esc(a.line||''))+'</div>'+(lz?'<div>'+esc(lz)+'</div>':'')+dt.map(s=>'<div>'+esc(s)+'</div>').join('')+(l2?'<div>'+esc(l2)+'</div>':'')+(gr?'<div>'+esc('集合　'+gr)+'</div>':'')+(x.place?'<div>'+esc('📍'+x.place)+'</div>':'')+(body?'<div style="white-space:pre-wrap">'+esc(body)+'</div>':'')+(l4?'<div>'+esc(l4)+'</div>':'')+'</div>'}
+  return '<div class="pi'+(x.cx?' cx':'')+'" style="border-left-color:'+esc(t.color)+'"><div>'+(S.merge?tg(pn(o.pid),'#455a64'):'')+tg(t.name,t.color)+(rt?tg(rt.name,rt.color):'')+(x.cx?tg('中止','#c62828'):'')+((ab||hasD)?'':esc(a.line||''))+'</div>'+(lz?'<div>'+esc(lz)+'</div>':'')+dt.map(s=>'<div>'+esc(s)+'</div>').join('')+(l2?'<div>'+esc(l2)+'</div>':'')+(gr?'<div>'+esc('集合　'+gr)+'</div>':'')+(x.place?'<div>'+esc('📍'+x.place)+'</div>':'')+(body?'<div style="white-space:pre-wrap">'+(x.contentH?richHtml(x.contentH,body):esc(body))+'</div>':'')+zcnHtml(x)+(l4?'<div>'+esc(l4)+'</div>':'')+'</div>'}
 function prDayBg(k){const n=isNd(k),z=isZs(k);return n&&z?'background:linear-gradient(90deg,var(--nd) 50%,var(--zc) 50%)':n?'background:var(--nd)':z?'background:var(--zc)':''}
 function prMonth(y,mo,cap,ab){const first=new Date(y,mo,1),dim=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7,W=Math.ceil((off+dim)/7),st=new Date(y,mo,1-off),M=marksData(),cells=[],rowMax=Array(W).fill(0);
   for(let i=0;i<W*7;i++){const d=new Date(st.getFullYear(),st.getMonth(),st.getDate()+i),k=ymd(d),inM=d.getMonth()===mo,vi=inM?viewItems(k):[];cells.push({d,k,inM,vi});rowMax[Math.floor(i/7)]=Math.max(rowMax[Math.floor(i/7)],vi.length)}
@@ -363,7 +414,7 @@ function card(p,x,i,k,full,pid,exp,ab,pr){const t=teamOf(p,x.team),a=autoOf(p,x,
   gr=[x.gt,x.gp].filter(Boolean).join('　'),nos=zlist(x),base=(pid||S.pid)+'|'+k+'|'+(x.id||i)+'|',grp={};
   a.items.forEach(z=>(grp[z.no]=grp[z.no]||[]).push(z));
   const fm=z=>[z.line,z.kp?'KP '+z.kp:'',fmtTime(z.time)].filter(Boolean).join('　'),
-  det=(no,n)=>(grp[no]&&grp[no].length?grp[no].map(fm):(n===0?[fm({line:a.line,kp:a.kp,time:a.time})]:[])).filter(Boolean),
+  det=(no,n)=>[...(grp[no]&&grp[no].length?grp[no].map(fm):(n===0?[fm({line:a.line,kp:a.kp,time:a.time})]:[])).filter(Boolean),...(noteOf(p,no)?['備考：'+noteOf(p,no)]:[])],
   pills=nos.map(no=>{const key=base+no,on=exp||S.zx[key];return ab?'<span class="zb pz">'+esc(no)+'</span>':'<span class="zb'+(on?' on':'')+'" role="button" data-zx="'+esc(key)+'">'+esc(no)+'</span>'}).join(''),
   dets=ab?'':nos.map((no,n)=>{const key=base+no,on=exp||S.zx[key],ds=det(no,n);return ds.length?'<div class="m zl" data-zd="'+esc(key)+'"'+(on?'':' style="display:none"')+'>'+(nos.length>1?esc(no)+'：':'')+ds.map(esc).join('<br>')+'</div>':''}).join(''),
   none=ab?'<b>（規制未設定）</b>':(a.line||a.kp||a.time?'<div class="m zl">'+esc(fm({line:a.line,kp:a.kp,time:a.time}))+'</div>':'<b>（規制未設定）</b>'),
@@ -372,7 +423,7 @@ function card(p,x,i,k,full,pid,exp,ab,pr){const t=teamOf(p,x.team),a=autoOf(p,x,
    +'<div class="hd">'+pnTag(pid)+'<span class="tag">'+esc(t.name)+'</span>'+rtTag+cxTag+'</div>'
    +(nos.length?(pr?'<div class="zp">規制図 '+esc(nos.join('、'))+'</div>':'<div class="zq">'+pills+'</div>')+dets:none)
    +(gr?'<div class="gr">集合　'+esc(gr)+'</div>':'')
-   +(x.place?'<div class="m">📍'+esc(x.place)+'</div>':'')+(body?'<div style="white-space:pre-wrap">'+esc(body)+'</div>':'')+((x.members||[]).length?'<div class="m">👷 '+esc(x.members.join('、'))+'</div>':'')+'</button>'}
+   +(x.place?'<div class="m">📍'+esc(x.place)+'</div>':'')+(body?'<div style="white-space:pre-wrap">'+(x.contentH?richHtml(x.contentH,body):esc(body))+'</div>':'')+zcnHtml(x)+((x.members||[]).length?'<div class="m">👷 '+esc(x.members.join('、'))+'</div>':'')+'</button>'}
 function zxToggle(b){const key=b.dataset.zx,on=!S.zx[key];if(on)S.zx[key]=1;else delete S.zx[key];const it=b.closest('.it');
   if(it)it.querySelectorAll('[data-zd]').forEach(d=>{if(d.dataset.zd===key)d.style.display=on?'':'none'});b.classList.toggle('on',on)}
 function renderWeek(){
@@ -399,7 +450,7 @@ function openEdit(i){
   const zt=zsel.map((v,n)=>segMt(v).map((mt,m)=>ovr(n,m)||mt)),ztD=zsel.map((v,n)=>segMt(v).map((mt,m)=>!!ovr(n,m)));
   const ysD=ysNear(ysAll(),S.sel),sdD=sdOn(S.sel);
   const zopt=v=>{const zl=(p.zumen||[]).slice();if(v&&!zl.some(z=>z.no===v))zl.push({no:v});return '<option value="">（なし・手入力）</option>'+zl.map(z=>{const hit=ysD.filter(r=>ysBlock(r,z,S.sel)),sh=sdBlock(sdD,z)?sdD.filter(r=>!r.adj):[],blk=hit.length>0||sh.length>0;
-    return '<option value="'+esc(z.no)+'"'+(z.no===v?' selected':'')+(blk&&z.no!==v?' disabled':'')+'>'+esc(z.no+(zLine(z)?'　'+zLine(z):'')+(zKp(z)?'　KP '+zKp(z):'')+(hit.length?'　⛔抑制：'+[...new Set(hit.map(r=>r.c||'抑制'))].join('／'):'')+(sh.length?'　⛔左右：この日は'+[...new Set(sh.map(r=>r.side))].join('／')+'のみ':''))+'</option>'}).join('')};
+    return '<option value="'+esc(z.no)+'"'+(z.no===v?' selected':'')+(blk&&z.no!==v?' disabled':'')+'>'+esc(z.no+(zLine(z)?'　'+zLine(z):'')+(zKp(z)?'　KP '+zKp(z):'')+(z.note?'　【'+z.note+'】':'')+(hit.length?'　⛔抑制：'+[...new Set(hit.map(r=>r.c||'抑制'))].join('／'):'')+(sh.length?'　⛔左右：この日は'+[...new Set(sh.map(r=>r.side))].join('／')+'のみ':''))+'</option>'}).join('')};
   dlg.innerHTML='<div class="dl"><h3>'+esc(S.sel)+(i>=0?' の規制':' 規制を追加')+'</h3><fieldset id="fs" style="border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:10px"'+(ro?' disabled':'')+'>'
    +'<label>班<select id="eT"><option value="">（なし）</option>'+p.teams.map(t=>'<option value="'+esc(t.id)+'"'+(t.id===it.team?' selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select></label>'
    +'<label>規制班<select id="eR"><option value="">（なし）</option>'+(p.rteams||[]).map(t=>'<option value="'+esc(t.id)+'"'+(t.id===it.rteam?' selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select></label>'
@@ -407,28 +458,38 @@ function openEdit(i){
    +'<div style="font-size:13px;color:var(--ink2)">規制図番号（複数選択可）</div><div id="zL" style="display:flex;flex-direction:column;gap:6px"></div><button type="button" class="btn" id="aZs" style="align-self:flex-start">＋規制図を追加</button><div class="auto" id="eA"></div>'
    +'<div id="eM" class="g2"><label>規制（路線・方向・左右・形態）<input id="mL" value="'+esc((it.man||{}).line||'')+'"></label><label>KP<input id="mK" value="'+esc((it.man||{}).kp||'')+'"></label><label>規制時間<input id="mT" value="'+esc((it.man||{}).time||'')+'"></label></div>'
    +'<label>作業場所<input id="eP" list="dp" autocomplete="off" value="'+esc(it.place)+'"></label>'
-   +'<label>作業内容<textarea id="eC" rows="4">'+esc(it.content)+'</textarea></label><div class="chips" id="cC">'+(c.content||[]).map(v=>'<button type="button" class="chip" data-v="'+esc(v)+'">＋'+esc(v)+'</button>').join('')+'</div>'
+   +'<div style="font-size:13px;color:var(--ink2)">作業内容（全体）　<span style="font-size:12px">文字を選んで、太字・色などを変えられます</span></div><div class="rtw">'+(ro?'':rteBar())+'<div class="rte" id="eC" contenteditable="'+(ro?'false':'true')+'" data-ph="作業内容">'+rteInner(it.contentH,it.content)+'</div></div><div class="chips" id="cC">'+(c.content||[]).map(v=>'<button type="button" class="chip" data-v="'+esc(v)+'">＋'+esc(v)+'</button>').join('')+'</div>'
    +'<label>現場メンバー（この規制）</label><div class="chips" id="cM"></div><div class="row"><input id="nM" placeholder="新しい名前"><button type="button" class="btn" id="aM" style="flex:0 0 auto">追加</button></div></fieldset>'
    +'<div class="btns">'+(ro?'':(i>=0?'<button type="button" class="btn d" id="eD">削除</button><button type="button" class="btn" id="eCp">コピー</button>':'')+'<button type="button" class="btn p" id="eS">保存</button>')+'<button type="button" class="btn" id="eX">閉じる</button></div></div>';
   const chips=()=>{$('#cM').innerHTML=[...new Set([...(p.members||[]),...extra,...sel])].map(n=>'<button type="button" class="chip'+(sel.has(n)?' on':'')+'" data-n="'+esc(n)+'">'+esc(n)+'</button>').join('')||'<span class="empty">設定⚙でメンバーを登録できます</span>'};
-  const zs=zsel.slice();
+  const zs=zsel.slice(),zc=zsel.map((v,n)=>{const q=(Array.isArray(it.zcn)?it.zcn[n]:null)||{};return{t:q.t||'',h:q.h||''}});
   const segLab=(v,m)=>{const g=zsegs(zOf(v))[m]||{};return segLine(g)+(g.kp?' KP '+g.kp:'')||('路線'+(m+1))};
   const zrows=()=>{$('#zL').innerHTML=zs.map((v,n)=>{const sc=v?zsegs(zOf(v)).length:0;
     return '<div style="display:flex;flex-direction:column;gap:4px"><div class="row"><select data-n="'+n+'" style="flex:2">'+zopt(v)+'</select>'+(v&&sc===1?'<input data-tm="'+n+'" data-m="0" placeholder="規制時間" value="'+esc(zt[n][0])+'" style="flex:1.2">':'')+'<button type="button" class="ib" data-x="'+n+'" style="flex:0 0 auto;color:#c0392b">✕</button></div>'
-     +(v&&sc>1?zt[n].map((t,m)=>'<div class="row" style="align-items:center;padding-left:10px"><span style="flex:2;font-size:12px;opacity:.8">'+esc(segLab(v,m))+'</span><input data-tm="'+n+'" data-m="'+m+'" placeholder="規制時間" value="'+esc(t)+'" style="flex:1.2"></div>').join(''):'')+'</div>'}).join('')};
-  const upd=()=>{const a=autoOf(p,{zumens:zs.filter(Boolean)},S.sel);$('#eA').style.display=a.hit?'block':'none';$('#eM').style.display=a.hit?'none':'grid';$('#eA').innerHTML=a.items.map((z,i)=>(i?(z.first?'<hr style="border:0;border-top:1px solid var(--ln)">':'<br>'):'')+esc((z.first?z.no:'　')+'：'+z.line+'　KP：'+(z.kp||'－'))).join('')};
+     +(v&&sc>1?zt[n].map((t,m)=>'<div class="row" style="align-items:center;padding-left:10px"><span style="flex:2;font-size:12px;opacity:.8">'+esc(segLab(v,m))+'</span><input data-tm="'+n+'" data-m="'+m+'" placeholder="規制時間" value="'+esc(t)+'" style="flex:1.2"></div>').join(''):'')
+     +(v?'<div class="rtw" style="padding-left:10px"><div style="font-size:12px;opacity:.8;margin-bottom:2px">'+esc(v)+'の作業内容（この規制図だけ）</div>'+(ro?'':rteBar())+'<div class="rte s" contenteditable="'+(ro?'false':'true')+'" data-zn="'+n+'" data-ph="作業内容（任意）">'+rteInner((zc[n]||{}).h,(zc[n]||{}).t)+'</div></div>':'')+'</div>'}).join('')};
+  const upd=()=>{const a=autoOf(p,{zumens:zs.filter(Boolean)},S.sel);$('#eA').style.display=a.hit?'block':'none';$('#eM').style.display=a.hit?'none':'grid';$('#eA').innerHTML=a.items.map((z,i)=>(i?(z.first?'<hr style="border:0;border-top:1px solid var(--ln)">':'<br>'):'')+esc((z.first?z.no:'　')+'：'+z.line+'　KP：'+(z.kp||'－')+(z.note?'　備考：'+z.note:''))).join('')};
   chips();zrows();upd();
   $('#zL').onchange=e=>{const n=e.target.dataset.n;if(n==null)return;zs[+n]=e.target.value;zt[+n]=segMt(zs[+n]);ztD[+n]=zt[+n].map(()=>false);zrows();upd()};
   $('#zL').oninput=e=>{const n=e.target.dataset.tm;if(n==null)return;zt[+n][+e.target.dataset.m]=e.target.value;ztD[+n][+e.target.dataset.m]=true};
-  $('#zL').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;const x=+b.dataset.x;zs.splice(x,1);zt.splice(x,1);ztD.splice(x,1);if(!zs.length){zs.push('');zt.push(['']);ztD.push([false])}zrows();upd()};
-  $('#aZs').onclick=()=>{zs.push('');zt.push(['']);ztD.push([false]);zrows()};
+  $('#zL').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;const x=+b.dataset.x;zs.splice(x,1);zt.splice(x,1);ztD.splice(x,1);zc.splice(x,1);if(!zs.length){zs.push('');zt.push(['']);ztD.push([false]);zc.push({t:'',h:''})}zrows();upd()};
+  $('#aZs').onclick=()=>{zs.push('');zt.push(['']);ztD.push([false]);zc.push({t:'',h:''});zrows()};
   $('#cM').onclick=e=>{const n=e.target.dataset.n;if(n==null)return;sel.has(n)?sel.delete(n):sel.add(n);chips()};
   $('#aM').onclick=()=>{const n=$('#nM').value.trim();if(n){extra.push(n);sel.add(n);$('#nM').value='';chips()}};
-  $('#cC').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;const t=$('#eC');t.value=(t.value?t.value+'\n':'')+v};
+  $('#cC').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;const ed=$('#eC'),r=rteClean(ed);ed.innerHTML=r.h+(r.h?'\n':'')+esc(v)};
+  {const fs=$('#fs');
+   fs.addEventListener('mousedown',e=>{if(e.target.closest('.rtb button'))e.preventDefault()});
+   fs.addEventListener('click',e=>{const b=e.target.closest('.rtb button[data-rc]');if(b)rteExec(b.closest('.rtw'),b.dataset.rc,b.dataset.v)});
+   fs.addEventListener('input',e=>{const t=e.target;if(!t.closest)return;const c=t.closest('.rtb input[type=color]');if(c){rteExec(c.closest('.rtw'),'foreColor',c.value,true);return}
+     const ed=t.closest('.rte[data-zn]');if(ed)zc[+ed.dataset.zn]=rteState(ed)});
+   fs.addEventListener('paste',e=>{const ed=e.target.closest&&e.target.closest('.rte');if(!ed)return;e.preventDefault();const tx=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,tx)})}
   $('#eX').onclick=()=>dlg.close();
   if(!ro){$('#eS').onclick=()=>{
-    const z=[],zsts=[];zs.forEach((v,n)=>{if(!v)return;z.push(v);zsts.push({s:segMt(v).map((mt,m)=>{const t=String((zt[n]||[])[m]||'').trim();return t===mt?'':t})})});const a=autoOf(p,{zumens:z},S.sel);
-    const n={id:it.id||uid(),team:$('#eT').value,rteam:$('#eR').value,gp:$('#eGp').value.trim(),gt:$('#eGt').value.trim(),zumens:z,zsts,zumen:z[0]||'',time:'',cx:!!it.cx,man:a.hit?{}:{line:$('#mL').value.trim(),kp:$('#mK').value.trim(),time:$('#mT').value.trim()},place:$('#eP').value.trim(),content:$('#eC').value,members:[...sel]};
+    $('#zL').querySelectorAll('.rte[data-zn]').forEach(ed=>{zc[+ed.dataset.zn]=rteState(ed)});
+    const z=[],zsts=[],zcn=[];zs.forEach((v,n)=>{if(!v)return;z.push(v);zcn.push(zc[n]||{t:'',h:''});zsts.push({s:segMt(v).map((mt,m)=>{const t=String((zt[n]||[])[m]||'').trim();return t===mt?'':t})})});const a=autoOf(p,{zumens:z},S.sel);
+    const cs=rteState($('#eC'));
+    const n={id:it.id||uid(),team:$('#eT').value,rteam:$('#eR').value,gp:$('#eGp').value.trim(),gt:$('#eGt').value.trim(),zumens:z,zsts,zumen:z[0]||'',time:'',cx:!!it.cx,man:a.hit?{}:{line:$('#mL').value.trim(),kp:$('#mK').value.trim(),time:$('#mT').value.trim()},place:$('#eP').value.trim(),content:cs.t,contentH:cs.h,members:[...sel]};
+    if(zcn.some(q=>String(q.t||'').trim()))n.zcn=zcn;
     const oid=i>=0?(day.items[i]||{}).id:null;
     if(Number.isFinite(it.ord))n.ord=it.ord;
     dayMerge(key,S.sel,items=>{let k=oid?items.findIndex(x=>x.id===oid):(i>=0&&i<items.length?i:-1);k>=0?items[k]=n:items.push(n);return items});
@@ -471,7 +532,7 @@ function openSet(){
 }
 const SGK={route:'路線',dir:'方向',side:'左右',form:'規制形態',kp:'KP'},WN=['日','月','火','水','木','金','土'];
 function sgHtml(g,z){g=g||{};z=z||{};const base=g.time||z.time||'';return '<div class="sg">'+Object.keys(SGK).map(k=>'<label>'+SGK[k]+'<input data-s="'+k+'" value="'+esc(g[k]||'')+'"></label>').join('')+'<div style="grid-column:1/-1;font-size:12px;opacity:.8">曜日ごとの規制時間</div><div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px">'+WN.map((w,n)=>'<label style="font-size:12px">'+w+'<input data-w="'+n+'" value="'+esc((Array.isArray(g.wt)&&g.wt[n])||base)+'"></label>').join('')+'</div><button type="button" class="btn d" data-sgdel="1" style="grid-column:1/-1">この路線を削除</button></div>'}
-function zrHtml(z){z=z||{};return '<div class="zr"><label style="grid-column:1/-1">番号<input data-k="no" value="'+esc(z.no||'')+'"></label><div class="sgs" style="grid-column:1/-1;display:flex;flex-direction:column;gap:6px">'+zsegs(z).map(g=>sgHtml(g,z)).join('')+'</div><button type="button" class="btn" data-sgadd="1" style="grid-column:1/-1">＋路線を追加（複数路線の規制図）</button><button type="button" class="btn d" data-del="1" style="grid-column:1/-1">この規制図を削除</button></div>'}
+function zrHtml(z){z=z||{};return '<div class="zr"><label style="grid-column:1/-1">番号<input data-k="no" value="'+esc(z.no||'')+'"></label><label style="grid-column:1/-1">備考（20文字以内）<input data-k="note" maxlength="20" value="'+esc(z.note||'')+'"></label><div class="sgs" style="grid-column:1/-1;display:flex;flex-direction:column;gap:6px">'+zsegs(z).map(g=>sgHtml(g,z)).join('')+'</div><button type="button" class="btn" data-sgadd="1" style="grid-column:1/-1">＋路線を追加（複数路線の規制図）</button><button type="button" class="btn d" data-del="1" style="grid-column:1/-1">この規制図を削除</button></div>'}
 function openZumen(){const p=P(),dlg=$('#dlg');if(!p||S.ro)return;
   dlg.innerHTML='<div class="dl"><h3>規制図設定（'+esc(p.name)+'）</h3><div style="font-size:13px;opacity:.8">規制図の番号と、路線ごとの方向・左右・規制形態・KP・曜日ごとの規制時間を設定します。路線が複数ある規制図は「＋路線を追加」で増やします。</div>'
    +'<div id="sZ" style="display:flex;flex-direction:column;gap:10px">'+(p.zumen||[]).map(zrHtml).join('')+'</div><button type="button" class="btn" id="aZ" style="align-self:flex-start">＋規制図を追加</button>'
@@ -481,7 +542,7 @@ function openZumen(){const p=P(),dlg=$('#dlg');if(!p||S.ro)return;
     const b=e.target.closest('[data-del]');if(b){const r=b.closest('.zr');r&&r.remove()}};
   $('#aZ').onclick=()=>$('#sZ').insertAdjacentHTML('beforeend',zrHtml());
   $('#zX').onclick=()=>dlg.close();
-  $('#zS').onclick=()=>{const zumen=[...$('#sZ').children].map(r=>{const o={no:r.querySelector('[data-k=no]').value.trim()};
+  $('#zS').onclick=()=>{const zumen=[...$('#sZ').children].map(r=>{const o={no:r.querySelector('[data-k=no]').value.trim(),note:r.querySelector('[data-k=note]').value.trim().slice(0,20)};
       const segs=[...r.querySelectorAll('.sg')].map(g=>{const q={};g.querySelectorAll('[data-s]').forEach(i=>q[i.dataset.s]=i.value.trim());const w=[...g.querySelectorAll('[data-w]')].map(i=>i.value.trim());if(w.some(Boolean))q.wt=w;return q}).filter(q=>Object.values(q).some(Boolean));
       o.segs=segs;const f=segs[0]||{};['route','dir','side','form','kp'].forEach(k=>o[k]=f[k]||'');return o}).filter(o=>o.no);
     S.projects[S.pid]=Object.assign({},S.projects[S.pid]||p,{zumen});
@@ -537,7 +598,7 @@ const cut=v=>{v=String(v||'');return v.length>200?v.slice(0,200)+'…':v};
 function hDesc(p,x,k){const a=autoOf(p,x,k),t=x.team?teamOf(p,x.team).name:'',rt=rteamOf(p,x.rteam);
   return{'班':t,'規制班':rt?rt.name:'','集合時間':x.gt||'','集合場所':x.gp||'','規制図':zlist(x).join('、'),'規制':a.line,'KP':a.kp,
     '規制時間':a.hit?[...new Set(a.items.map(i=>fmtTime(i.time)).filter(Boolean))].join('、'):fmtTime(a.time),
-    '作業場所':x.place||'','作業内容':String(x.content||'').trim(),'メンバー':[...(x.members||[])].sort().join('、')}}
+    '作業場所':x.place||'','作業内容':String(x.content||'').trim(),'規制図別の作業内容':(Array.isArray(x.zcn)?x.zcn.map((q,i)=>q&&String(q.t||'').trim()?(zlist(x)[i]||'')+'：'+String(q.t).trim():'').filter(Boolean).join(' ／ '):''),'メンバー':[...(x.members||[])].sort().join('、')}}
 function hSum(d){return cut([d['班'],d['規制']||d['規制図']||'（規制未設定）',d['KP']?'KP '+d['KP']:'',d['規制時間'],d['作業場所'],String(d['作業内容']).split('\n')[0]].filter(Boolean).join('　'))}
 function hLog(list){if(!list.length)return;try{const now=new Date(),id='h_'+ymd(now),u=(S.db&&firebase.auth().currentUser)||{},by=u.displayName||u.email||'',e={};
   list.forEach((o,n)=>e[uid()+n]=Object.assign({at:now.getTime(),by},o));
