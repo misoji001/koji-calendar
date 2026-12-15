@@ -93,6 +93,10 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #prt .pwc .it{background:#fff;color:#000;box-shadow:none;border:.2mm solid #bbb;border-left:1.2mm solid var(--tc);font-size:1em;padding:.8mm 1mm;margin:0 0 1mm;display:block;width:100%;text-align:left;border-radius:0}
 #prt .pwc .it .m{font-size:.92em}#prt .pwc .ys{font-size:.95em;margin:0 0 1mm;padding:.6mm 1mm}#prt .pwc .ys b{font-size:1em}#prt .pwc .tag{font-size:.9em;padding:0 1mm}
 .ph{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.5pt;line-height:1.35;background:#fff;color:#000}.ph th,.ph td{border:.25mm solid #666;padding:1mm 1.4mm;text-align:left;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap}.ph th{background:#eee}.ph tr{break-inside:avoid}.ph thead{display:table-header-group}
+.pk{display:inline-block;border:.2mm solid #607d8b;background:rgba(120,144,156,.22);border-radius:1mm;padding:0 1.2mm;margin:0 0 0 1mm;font-size:.9em;font-weight:400;line-height:1.3;white-space:nowrap;color:#000}
+.pk.s{border-color:#1565c0;background:rgba(21,101,192,.14)}.pk.a{border-color:#ef6c00;background:rgba(239,108,0,.16)}.pk.r{border-color:#2e7d32;background:#2e7d32;color:#fff}
+.pmd .pk{font-size:.9em}
+#prt .pwc .gr{font-size:1em}#prt .zp{margin:.6mm 0}#prt .pwc .it .hd{margin-bottom:.6mm}
 @media print{@page{size:A4 landscape;margin:8mm}
  body>*:not(#prt){display:none!important}
  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
@@ -264,38 +268,37 @@ function openMg(){const dlg=$('#dlg'),ps=Object.entries(S.projects).sort((a,b)=>
   $('#mgOff').onclick=()=>{S.merge=null;dlg.close();render()};
   $('#mgX').onclick=()=>dlg.close();
   if(!dlg.open)dlg.showModal()}
+function marksPrt(m){return(m.ys?'<span class="pk">⛔</span>':'')+(m.yx?'<span class="pk a">除外申請</span>':'')+(m.sd?'<span class="pk s">左右</span>':'')+(m.adj?'<span class="pk a">協力願い</span>':'')+(m.rc?'<span class="pk r">RCS済み'+(S.merge?'（'+m.rc+'工事）':'')+'</span>':'')}
 function marksTxt(m){return[m.ys?'⛔':'',m.yx?'除外申請':'',m.sd?'左右':'',m.adj?'協力願い':'',m.rc?'RCS済み':''].filter(Boolean).join(' ')}
 function prNames(){return S.merge?S.merge.map(pn).join('・'):pn(S.pid)}
 function prItem(o,k,ab){const x=o.x,t=teamOf(o.p,x.team),a=autoOf(o.p,x,k),rt=rteamOf(o.p,x.rteam),nos=zlist(x),grp={},
   tg=(n,c)=>'<span class="ptg" style="background:'+esc(c)+'">'+esc(n)+'</span>',
-  gr=[x.gt,x.gp].filter(Boolean).join(' '),
-  cl=String(x.content||'').split('\n').map(q=>q.trim()).filter(Boolean),
-  ct=cl.join(' ／ '),
+  gr=[x.gt,x.gp].filter(Boolean).join('　'),
+  body=String(x.content||'').split('\n').map(q=>q.trimEnd()).join('\n').replace(/^\n+|\n+$/g,''),
   lz=nos.length?'規制図 '+nos.join('、'):((ab||!a.line)?'（規制未設定）':''),
   fm=z=>[z.line,z.kp?'KP '+z.kp:'',fmtTime(z.time)].filter(Boolean).join('　'),
   det=(no,n)=>(grp[no]&&grp[no].length?grp[no].map(fm):(n===0?[fm({line:a.line,kp:a.kp,time:a.time})]:[])).filter(Boolean),
   hasD=!ab&&nos.length>0;
   a.items.forEach(z=>(grp[z.no]=grp[z.no]||[]).push(z));
   const dt=hasD?nos.map((no,n)=>det(no,n).map((s,j)=>(j===0&&nos.length>1?no+'：':'')+s)).reduce((r,v)=>r.concat(v),[]):[],
-  l2=[x.cx?'中止':'',(ab||hasD)?'':(a.kp?'KP '+a.kp:''),(ab||hasD)?'':fmtTime(a.time)].filter(Boolean).join('　'),
-  l3=[x.place?'【'+x.place+'】':'',ct].filter(Boolean).join(' '),
-  l4=(x.members||[]).length?'人員：'+x.members.join('、'):'';
-  return '<div class="pi'+(x.cx?' cx':'')+'" style="border-left-color:'+esc(t.color)+'"><div>'+(S.merge?tg(pn(o.pid),'#455a64'):'')+tg(t.name,t.color)+(rt?tg(rt.name,rt.color):'')+((ab||hasD)?'':esc(a.line||''))+'</div>'+(lz?'<div>'+esc(lz)+'</div>':'')+dt.map(s=>'<div>'+esc(s)+'</div>').join('')+(gr?'<div>'+esc('集合 '+gr)+'</div>':'')+(l2?'<div>'+esc(l2)+'</div>':'')+(l3?'<div>'+esc(l3)+'</div>':'')+(l4?'<div>'+esc(l4)+'</div>':'')+'</div>'}
+  l2=[(ab||hasD)?'':(a.kp?'KP '+a.kp:''),(ab||hasD)?'':fmtTime(a.time)].filter(Boolean).join('　'),
+  l4=(x.members||[]).length?'👷 '+x.members.join('、'):'';
+  return '<div class="pi'+(x.cx?' cx':'')+'" style="border-left-color:'+esc(t.color)+'"><div>'+(S.merge?tg(pn(o.pid),'#455a64'):'')+tg(t.name,t.color)+(rt?tg(rt.name,rt.color):'')+(x.cx?tg('中止','#c62828'):'')+((ab||hasD)?'':esc(a.line||''))+'</div>'+(lz?'<div>'+esc(lz)+'</div>':'')+dt.map(s=>'<div>'+esc(s)+'</div>').join('')+(l2?'<div>'+esc(l2)+'</div>':'')+(gr?'<div>'+esc('集合　'+gr)+'</div>':'')+(x.place?'<div>'+esc('📍'+x.place)+'</div>':'')+(body?'<div style="white-space:pre-wrap">'+esc(body)+'</div>':'')+(l4?'<div>'+esc(l4)+'</div>':'')+'</div>'}
 function prDayBg(k){const n=isNd(k),z=isZs(k);return n&&z?'background:linear-gradient(90deg,var(--nd) 50%,var(--zc) 50%)':n?'background:var(--nd)':z?'background:var(--zc)':''}
 function prMonth(y,mo,cap,ab){const first=new Date(y,mo,1),dim=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7,W=Math.ceil((off+dim)/7),st=new Date(y,mo,1-off),M=marksData(),cells=[],rowMax=Array(W).fill(0);
   for(let i=0;i<W*7;i++){const d=new Date(st.getFullYear(),st.getMonth(),st.getDate()+i),k=ymd(d),inM=d.getMonth()===mo,vi=inM?viewItems(k):[];cells.push({d,k,inM,vi});rowMax[Math.floor(i/7)]=Math.max(rowMax[Math.floor(i/7)],vi.length)}
   let h='<div class="prt-t">'+y+'年'+(mo+1)+'月　'+esc(prNames())+'</div><div class="pm" style="grid-template-rows:5mm '+rowMax.map(n=>'minmax(0,'+(2+n*2.4).toFixed(1)+'fr)').join(' ')+'">'+['月','火','水','木','金','土','日'].map((w,n)=>'<div class="pmw'+(n===5?' sa':n===6?' su':'')+'">'+w+'</div>').join('');
   cells.forEach(({d,k,inM,vi})=>{
     if(!inM){h+='<div class="pmc o"><div class="pmd"><b>'+d.getDate()+'</b></div></div>';return}
-    const m=marksAt(k,M),n=vi.length,show=cap&&n>cap?cap-1:n,tx=[isNd(k)?'ノー工事デー':'',isZs(k)?'0時抑制':'',allCx(k)?'中止':'',marksTxt(m)].filter(Boolean).join(' ');
-    h+='<div class="pmc" style="'+prDayBg(k)+'"><div class="pmd"><b class="'+(d.getDay()===0?'su':d.getDay()===6?'sa':'')+'">'+d.getDate()+'</b><span>'+esc(tx)+'</span></div>'+vi.slice(0,show).map(o=>prItem(o,k,ab)).join('')+(n>show?'<div class="pmo">他'+(n-show)+'件</div>':'')+'</div>'});
+    const m=marksAt(k,M),n=vi.length,show=cap&&n>cap?cap-1:n,tx=[isNd(k)?'ノー工事デー':'',isZs(k)?'0時抑制':'',allCx(k)?'中止':''].filter(Boolean).join(' ');
+    h+='<div class="pmc" style="'+prDayBg(k)+'"><div class="pmd"><b class="'+(d.getDay()===0?'su':d.getDay()===6?'sa':'')+'">'+d.getDate()+'</b><span>'+esc(tx)+'</span>'+marksPrt(m)+'</div>'+vi.slice(0,show).map(o=>prItem(o,k,ab)).join('')+(n>show?'<div class="pmo">他'+(n-show)+'件</div>':'')+'</div>'});
   return h+'</div>'}
 function prWeekRange(k){const d=new Date(k+'T00:00:00'),off=(d.getDay()+6)%7,st=new Date(d.getFullYear(),d.getMonth(),d.getDate()-off);return[st,new Date(st.getFullYear(),st.getMonth(),st.getDate()+6)]}
 function prWeek(k0,ab){const[st,en]=prWeekRange(k0),M=marksData(),f=d=>(d.getMonth()+1)+'/'+d.getDate(),pids=vp();
   let h='<div class="prt-t">'+st.getFullYear()+'年 '+f(st)+'～'+f(en)+'　'+esc(prNames())+'</div><div class="pw">';
   for(let n=0;n<7;n++){const d=new Date(st.getFullYear(),st.getMonth(),st.getDate()+n),k=ymd(d),m=marksAt(k,M),mt=marksTxt(m);
-    h+='<div class="pwc" style="'+prDayBg(k)+'"><div class="pwh">'+f(d)+'（'+WD[d.getDay()]+'）'+markTags(k)+(mt?'<span class="pmk">'+esc(mt)+'</span>':'')+'</div>'
-      +viewItems(k).map(o=>card(o.p,o.x,o.i,k,true,o.pid,!ab,ab)).join('')+'</div>'}
+    h+='<div class="pwc" style="'+prDayBg(k)+'"><div class="pwh">'+f(d)+'（'+WD[d.getDay()]+'）'+markTags(k)+marksPrt(m)+'</div>'
+      +viewItems(k).map(o=>card(o.p,o.x,o.i,k,true,o.pid,!ab,ab,true)).join('')+'</div>'}
   return h+'</div>'}
 function runPrint(mode,arg,ab){let el=$('#prt');if(el)el.remove();el=document.createElement('div');el.id='prt';document.body.appendChild(el);
   const setF=v=>el.style.setProperty('--pf',v+'pt'),measure=()=>{el.style.cssText='display:block;position:fixed;left:-9999px;top:0;width:281mm'},done=f=>{el.style.cssText='';setF(f)};
@@ -354,7 +357,7 @@ function renderDay(){
 function dayItems(p,k){return(((S.days[S.pid+'_'+k]||{}).items)||[]).map((x,i)=>({x,i})).sort((a,b)=>{
   const ta=(p.teams||[]).findIndex(t=>t.id===a.x.team),tb=(p.teams||[]).findIndex(t=>t.id===b.x.team);return ta-tb||fmtTime(autoOf(p,a.x,k).time).localeCompare(fmtTime(autoOf(p,b.x,k).time))})}
 function fmtTime(t){const m=String(t||'').match(/^\s*(\d{1,2}):?(\d{2})\s*[-～~〜ー－—]\s*(\d{1,2}):?(\d{2})\s*$/);return m?pad(+m[1])+':'+m[2]+'～'+pad(+m[3])+':'+m[4]:String(t||'')}
-function card(p,x,i,k,full,pid,exp,ab){const t=teamOf(p,x.team),a=autoOf(p,x,k),ls=String(x.content||'').split('\n').map(s=>s.trimEnd()),qs=ls.filter(s=>s.trim()),
+function card(p,x,i,k,full,pid,exp,ab,pr){const t=teamOf(p,x.team),a=autoOf(p,x,k),ls=String(x.content||'').split('\n').map(s=>s.trimEnd()),qs=ls.filter(s=>s.trim()),
   body=ls.join('\n').replace(/^\n+|\n+$/g,''),
   rt=rteamOf(p,x.rteam),rtTag=rt?'<span class="tag" style="--tc:'+esc(rt.color)+'">'+esc(rt.name)+'</span>':'',
   gr=[x.gt,x.gp].filter(Boolean).join('　'),nos=zlist(x),base=(pid||S.pid)+'|'+k+'|'+(x.id||i)+'|',grp={};
@@ -367,7 +370,7 @@ function card(p,x,i,k,full,pid,exp,ab){const t=teamOf(p,x.team),a=autoOf(p,x,k),
   cxTag=x.cx?'<span class="tag" style="--tc:var(--cx)">中止</span>':'';
   return '<button type="button" class="it'+(x.cx?' cx':'')+'" data-i="'+i+'" data-d="'+k+'" data-p="'+esc(pid||S.pid)+'" style="--tc:'+esc(t.color)+'">'
    +'<div class="hd">'+pnTag(pid)+'<span class="tag">'+esc(t.name)+'</span>'+rtTag+cxTag+'</div>'
-   +(nos.length?'<div class="zq">'+pills+'</div>'+dets:none)
+   +(nos.length?(pr?'<div class="zp">規制図 '+esc(nos.join('、'))+'</div>':'<div class="zq">'+pills+'</div>')+dets:none)
    +(gr?'<div class="gr">集合　'+esc(gr)+'</div>':'')
    +(x.place?'<div class="m">📍'+esc(x.place)+'</div>':'')+(body?'<div style="white-space:pre-wrap">'+esc(body)+'</div>':'')+((x.members||[]).length?'<div class="m">👷 '+esc(x.members.join('、'))+'</div>':'')+'</button>'}
 function zxToggle(b){const key=b.dataset.zx,on=!S.zx[key];if(on)S.zx[key]=1;else delete S.zx[key];const it=b.closest('.it');
