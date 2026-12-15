@@ -98,6 +98,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .rtb button.sw{width:22px;min-width:22px;height:22px;padding:0;border-radius:50%;border:1px solid rgba(0,0,0,.3)}.rtb button.sw.sq{border-radius:4px}
 .dl .rtb input[type=color]{width:34px;height:28px;padding:1px;border:1px solid var(--ln);border-radius:6px;background:transparent}
 .rte{border:1px solid var(--ln);border-radius:8px;padding:8px;background:var(--bg);min-height:5.5em;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;outline:none;line-height:1.4}.rte.s{min-height:2.8em}
+.rte{resize:vertical;overflow:auto}.rtb[hidden]{display:none}.rth{display:flex;gap:4px;align-items:center;margin-bottom:4px}.rth button{border:1px solid var(--ln);background:var(--pn);color:var(--ink);border-radius:6px;height:26px;padding:0 8px;cursor:pointer;font-size:13px}.rth .sp{flex:1}
 .rte:focus{border-color:var(--g)}.rte:empty::before{content:attr(data-ph);color:var(--ink2)}
 .zcn{margin-top:2px;white-space:pre-wrap}.zcn b{font-weight:600}
 .pk{display:inline-block;border:.2mm solid #607d8b;background:rgba(120,144,156,.22);border-radius:1mm;padding:0 1.2mm;margin:0 0 0 1mm;font-size:.9em;font-weight:400;line-height:1.3;white-space:nowrap;color:#000}
@@ -166,7 +167,7 @@ const rteInner=(h,t)=>h?richHtml(h,t):esc(t||'');
 const rteState=ed=>{const r=rteClean(ed);return{t:r.t,h:r.rich?r.h:''}};
 function zcnHtml(x){const nos=zlist(x),c=Array.isArray(x.zcn)?x.zcn:[];return nos.map((no,n)=>{const v=c[n];if(!v||!String(v.t||'').trim())return '';return '<div class="zcn"><b>'+esc(no)+'：</b>'+rteInner(v.h,v.t)+'</div>'}).join('')}
 const RTC=['#d32f2f','#ef6c00','#2e7d32','#1565c0','#8e24aa','#000000'],RTB=['#fff59d','#c5e1a5','#ffccbc'];
-function rteBar(){return '<div class="rtb"><button type="button" data-rc="bold" title="太字"><b>B</b></button><button type="button" data-rc="italic" title="斜体"><i>I</i></button><button type="button" data-rc="underline" title="下線"><u>U</u></button>'
+function rteBar(key,open){return '<div class="rth"><button type="button" data-rtx="'+key+'">'+(open?'▾':'▸')+' 書式（色・太字など）</button><span class="sp"></span><button type="button" data-rz="-1" title="枠を小さく">－</button><button type="button" data-rz="1" title="枠を大きく">＋</button></div><div class="rtb"'+(open?'':' hidden')+'><button type="button" data-rc="bold" title="太字"><b>B</b></button><button type="button" data-rc="italic" title="斜体"><i>I</i></button><button type="button" data-rc="underline" title="下線"><u>U</u></button>'
   +RTC.map(c=>'<button type="button" class="sw" data-rc="foreColor" data-v="'+c+'" title="文字色" style="background:'+c+'"></button>').join('')
   +'<input type="color" data-rc="foreColor" value="#d32f2f" title="好きな文字色を選ぶ">'
   +RTB.map(c=>'<button type="button" class="sw sq" data-rc="hiliteColor" data-v="'+c+'" title="背景色（蛍光ペン）" style="background:'+c+'"></button>').join('')
@@ -442,7 +443,7 @@ function openEdit(i){
   const c=p.cands||{},sel=new Set(it.members||[]),extra=[];
   $('#dz').innerHTML=(p.zumen||[]).map(z=>'<option value="'+esc(z.no)+'">'+esc(zLine(z))+'</option>').join('');
   $('#dp').innerHTML=(c.place||[]).map(v=>'<option value="'+esc(v)+'">').join('');$('#dg').innerHTML=(c.gather||[]).map(v=>'<option value="'+esc(v)+'">').join('');
-  const dlg=$('#dlg'),ro=S.ro;
+  const dlg=$('#dlg'),ro=S.ro,rtOpen={};
   const zsel=zlist(it).length?zlist(it):[''];
   const zOf=v=>(p.zumen||[]).find(x=>x.no===v)||{no:v};
   const segMt=v=>{const z=zOf(v);return zsegs(z).map(g=>segTime(z,g,S.sel))};
@@ -458,7 +459,7 @@ function openEdit(i){
    +'<div style="font-size:13px;color:var(--ink2)">規制図番号（複数選択可）</div><div id="zL" style="display:flex;flex-direction:column;gap:6px"></div><button type="button" class="btn" id="aZs" style="align-self:flex-start">＋規制図を追加</button><div class="auto" id="eA"></div>'
    +'<div id="eM" class="g2"><label>規制（路線・方向・左右・形態）<input id="mL" value="'+esc((it.man||{}).line||'')+'"></label><label>KP<input id="mK" value="'+esc((it.man||{}).kp||'')+'"></label><label>規制時間<input id="mT" value="'+esc((it.man||{}).time||'')+'"></label></div>'
    +'<label>作業場所<input id="eP" list="dp" autocomplete="off" value="'+esc(it.place)+'"></label>'
-   +'<div style="font-size:13px;color:var(--ink2)">作業内容（全体）　<span style="font-size:12px">文字を選んで、太字・色などを変えられます</span></div><div class="rtw">'+(ro?'':rteBar())+'<div class="rte" id="eC" contenteditable="'+(ro?'false':'true')+'" data-ph="作業内容">'+rteInner(it.contentH,it.content)+'</div></div><div class="chips" id="cC">'+(c.content||[]).map(v=>'<button type="button" class="chip" data-v="'+esc(v)+'">＋'+esc(v)+'</button>').join('')+'</div>'
+   +'<div style="font-size:13px;color:var(--ink2)">作業内容（全体）　<span style="font-size:12px">文字を選んで、太字・色などを変えられます</span></div><div class="rtw">'+(ro?'':rteBar('m',false))+'<div class="rte" id="eC" contenteditable="'+(ro?'false':'true')+'" data-ph="作業内容">'+rteInner(it.contentH,it.content)+'</div></div><div class="chips" id="cC">'+(c.content||[]).map(v=>'<button type="button" class="chip" data-v="'+esc(v)+'">＋'+esc(v)+'</button>').join('')+'</div>'
    +'<label>現場メンバー（この規制）</label><div class="chips" id="cM"></div><div class="row"><input id="nM" placeholder="新しい名前"><button type="button" class="btn" id="aM" style="flex:0 0 auto">追加</button></div></fieldset>'
    +'<div class="btns">'+(ro?'':(i>=0?'<button type="button" class="btn d" id="eD">削除</button><button type="button" class="btn" id="eCp">コピー</button>':'')+'<button type="button" class="btn p" id="eS">保存</button>')+'<button type="button" class="btn" id="eX">閉じる</button></div></div>';
   const chips=()=>{$('#cM').innerHTML=[...new Set([...(p.members||[]),...extra,...sel])].map(n=>'<button type="button" class="chip'+(sel.has(n)?' on':'')+'" data-n="'+esc(n)+'">'+esc(n)+'</button>').join('')||'<span class="empty">設定⚙でメンバーを登録できます</span>'};
@@ -467,7 +468,7 @@ function openEdit(i){
   const zrows=()=>{$('#zL').innerHTML=zs.map((v,n)=>{const sc=v?zsegs(zOf(v)).length:0;
     return '<div style="display:flex;flex-direction:column;gap:4px"><div class="row"><select data-n="'+n+'" style="flex:2">'+zopt(v)+'</select>'+(v&&sc===1?'<input data-tm="'+n+'" data-m="0" placeholder="規制時間" value="'+esc(zt[n][0])+'" style="flex:1.2">':'')+'<button type="button" class="ib" data-x="'+n+'" style="flex:0 0 auto;color:#c0392b">✕</button></div>'
      +(v&&sc>1?zt[n].map((t,m)=>'<div class="row" style="align-items:center;padding-left:10px"><span style="flex:2;font-size:12px;opacity:.8">'+esc(segLab(v,m))+'</span><input data-tm="'+n+'" data-m="'+m+'" placeholder="規制時間" value="'+esc(t)+'" style="flex:1.2"></div>').join(''):'')
-     +(v?'<div class="rtw" style="padding-left:10px"><div style="font-size:12px;opacity:.8;margin-bottom:2px">'+esc(v)+'の作業内容（この規制図だけ）</div>'+(ro?'':rteBar())+'<div class="rte s" contenteditable="'+(ro?'false':'true')+'" data-zn="'+n+'" data-ph="作業内容（任意）">'+rteInner((zc[n]||{}).h,(zc[n]||{}).t)+'</div></div>':'')+'</div>'}).join('')};
+     +(v?'<div class="rtw" style="padding-left:10px"><div style="font-size:12px;opacity:.8;margin-bottom:2px">'+esc(v)+'の作業内容（この規制図だけ）</div>'+(ro?'':rteBar('z'+n,rtOpen['z'+n]))+'<div class="rte s" contenteditable="'+(ro?'false':'true')+'" data-zn="'+n+'" data-ph="作業内容（任意）">'+rteInner((zc[n]||{}).h,(zc[n]||{}).t)+'</div></div>':'')+'</div>'}).join('')};
   const upd=()=>{const a=autoOf(p,{zumens:zs.filter(Boolean)},S.sel);$('#eA').style.display=a.hit?'block':'none';$('#eM').style.display=a.hit?'none':'grid';$('#eA').innerHTML=a.items.map((z,i)=>(i?(z.first?'<hr style="border:0;border-top:1px solid var(--ln)">':'<br>'):'')+esc((z.first?z.no:'　')+'：'+z.line+'　KP：'+(z.kp||'－')+(z.note?'　備考：'+z.note:''))).join('')};
   chips();zrows();upd();
   $('#zL').onchange=e=>{const n=e.target.dataset.n;if(n==null)return;zs[+n]=e.target.value;zt[+n]=segMt(zs[+n]);ztD[+n]=zt[+n].map(()=>false);zrows();upd()};
@@ -479,7 +480,9 @@ function openEdit(i){
   $('#cC').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;const ed=$('#eC'),r=rteClean(ed);ed.innerHTML=r.h+(r.h?'\n':'')+esc(v)};
   {const fs=$('#fs');
    fs.addEventListener('mousedown',e=>{if(e.target.closest('.rtb button'))e.preventDefault()});
-   fs.addEventListener('click',e=>{const b=e.target.closest('.rtb button[data-rc]');if(b)rteExec(b.closest('.rtw'),b.dataset.rc,b.dataset.v)});
+   fs.addEventListener('click',e=>{const x=e.target.closest('[data-rtx]');if(x){const w=x.closest('.rtw'),bar=w.querySelector('.rtb');bar.hidden=!bar.hidden;x.textContent=(bar.hidden?'▸':'▾')+' 書式（色・太字など）';rtOpen[x.dataset.rtx]=!bar.hidden;return}
+     const z=e.target.closest('[data-rz]');if(z){const ed=z.closest('.rtw').querySelector('.rte'),h=ed.offsetHeight;ed.style.height=Math.max(40,Math.round(+z.dataset.rz>0?h*1.5:h/1.5))+'px';return}
+     const b=e.target.closest('.rtb button[data-rc]');if(b)rteExec(b.closest('.rtw'),b.dataset.rc,b.dataset.v)});
    fs.addEventListener('input',e=>{const t=e.target;if(!t.closest)return;const c=t.closest('.rtb input[type=color]');if(c){rteExec(c.closest('.rtw'),'foreColor',c.value,true);return}
      const ed=t.closest('.rte[data-zn]');if(ed)zc[+ed.dataset.zn]=rteState(ed)});
    fs.addEventListener('paste',e=>{const ed=e.target.closest&&e.target.closest('.rte');if(!ed)return;e.preventDefault();const tx=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,tx)})}
