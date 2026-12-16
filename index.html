@@ -110,10 +110,15 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
  #prt{display:block!important;position:static!important}
  #prt,#prt *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.zlt{border-collapse:collapse;font-size:12px;min-width:max-content}.zlt th,.zlt td{border:1px solid var(--ln);padding:3px 6px;white-space:nowrap;text-align:left;vertical-align:top}.zlt th{background:var(--gl);position:sticky;top:0;text-align:center}.zlt tr.zrw{cursor:pointer}.zlt tr.zrw:hover td{background:var(--gl)}
+.zk{display:inline-block;margin-left:4px;font-size:.85em;border:1px solid #1565c0;border-radius:3px;padding:0 3px;background:rgba(21,101,192,.14);color:inherit;line-height:1.3;white-space:nowrap}
+.zlp{table-layout:auto!important}.zlp th{text-align:center}.zlp td,.zlp th{padding:.5mm .8mm!important;white-space:normal!important}
+#kfs{display:inline-flex;gap:4px;align-items:center}#kfs .chip{padding:2px 10px;font-size:13px}#kfs i{font-style:normal;font-size:12px;color:var(--ink2)}
+.hi .tag.kd{background:#607d8b;margin-left:4px}
 </style></head><body>
 <div id="login"><div class="box"><h2>工事カレンダー</h2><p>許可されたGoogleアカウントでログインしてください。</p><button class="btn p" id="bLogin" type="button">Googleでログイン</button><div id="lm" style="margin-top:12px;color:#c0392b;font-size:13px"></div></div></div>
 <header><select id="sP"></select><button class="ib" id="bPv" type="button">‹</button><span class="t" id="tt"></span><button class="ib" id="bNx" type="button">›</button><button class="ib" id="bTd" type="button" style="font-size:13px">今日</button><button class="ib" id="bSt" type="button">⚙</button></header>
-<div id="tb"><button class="btn" id="bVw" type="button"></button><button class="btn" id="bNd" type="button" hidden>ノー工事デー入力</button><button class="btn" id="bZs" type="button" hidden>0時抑制入力</button><button class="btn" id="bCx" type="button" hidden>中止入力</button><button class="btn" id="bRc" type="button" hidden>RCS入力</button><button class="btn" id="bSd" type="button" hidden>左右入力</button><span id="sds"></span><button class="btn" id="bZm" type="button" hidden>規制図設定</button><button class="btn" id="bYs" type="button" hidden>抑制情報</button><button class="btn" id="bPr" type="button">印刷</button><button class="btn" id="bHs" type="button">変更履歴</button><button class="btn" id="bMg" type="button">合体表示</button><span id="mgs"></span><span id="cxs"></span><span id="ndh"></span></div>
+<div id="tb"><button class="btn" id="bVw" type="button"></button><button class="btn" id="bNd" type="button" hidden>ノー工事デー入力</button><button class="btn" id="bZs" type="button" hidden>0時抑制入力</button><button class="btn" id="bCx" type="button" hidden>中止入力</button><button class="btn" id="bRc" type="button" hidden>RCS入力</button><button class="btn" id="bSd" type="button" hidden>左右入力</button><span id="sds"></span><button class="btn" id="bZm" type="button" hidden>規制図設定</button><button class="btn" id="bYs" type="button" hidden>抑制情報</button><button class="btn" id="bZl" type="button">規制図一覧</button><button class="btn" id="bXa" type="button">全展開</button><span id="kfs"></span><button class="btn" id="bPr" type="button">印刷</button><button class="btn" id="bHs" type="button">変更履歴</button><button class="btn" id="bMg" type="button">合体表示</button><span id="mgs"></span><span id="cxs"></span><span id="ndh"></span></div>
 <main><section id="cal"><div class="dow"><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span style="color:var(--sat)">土</span><span style="color:var(--sun)">日</span></div><div id="grid"></div></section>
 <section id="day"></section><section id="wk"></section></main>
 <dialog id="dlg"></dialog><input type="file" id="fi" accept=".json,application/json" hidden><div id="toast"></div>
@@ -126,13 +131,26 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const WD=['日','月','火','水','木','金','土'];
 const DEF_TEAMS=[{id:'t1',name:'1班',color:'#2e7d32'},{id:'t2',name:'2班',color:'#1565c0'},{id:'t3',name:'3班',color:'#ef6c00'}];
-const S={zx:{},noday:{},settings:{},md:'',merge:null,cxSel:[],clip:null,undoOp:null,hov:null,view:(()=>{try{return(matchMedia('(max-width:700px)').matches||matchMedia('(pointer:coarse)').matches)?'month':'week'}catch(e){return'month'}})(),db:null,ro:true,projects:{},days:{},pid:null,sel:ymd(new Date()),y:new Date().getFullYear(),m:new Date().getMonth()};
+const S={zx:{},kf:(()=>{try{const v=localStorage.getItem('kc_kf');return v==='hon'||v==='gai'?v:'all'}catch(e){return'all'}})(),xa:0,pkf:'',noday:{},settings:{},md:'',merge:null,cxSel:[],clip:null,undoOp:null,hov:null,view:(()=>{try{return(matchMedia('(max-width:700px)').matches||matchMedia('(pointer:coarse)').matches)?'month':'week'}catch(e){return'month'}})(),db:null,ro:true,projects:{},days:{},pid:null,sel:ymd(new Date()),y:new Date().getFullYear(),m:new Date().getMonth()};
 const P=()=>S.projects[S.pid]||null;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2800)}
 function fsSet(col,id,data){if(!S.db)return;return S.db.collection(col).doc(id).set(data).catch(e=>toast('保存できません（'+(e.code||'エラー')+'）'))}
 function fsDel(col,id){if(!S.db)return;return S.db.collection(col).doc(id).delete().catch(e=>toast('削除できません（'+(e.code||'エラー')+'）'))}
-const noteOf=(p,no)=>{const z=((p&&p.zumen)||[]).find(q=>q.no===no);return z&&z.note?z.note:''};
+const KN={hon:'本線',gai:'街路'};
+function zOfNo(p,no){return((p&&p.zumen)||[]).find(q=>q.no&&q.no===no)}
+function zKind(z){return z&&z.kind==='gai'?'gai':'hon'}
+function segNote(z,g,m){return typeof g.note==='string'?g.note:(m===0?(z.note||''):'')}
+function zNoteTxt(z){const s=zsegs(z),ns=s.map((g,m)=>segNote(z,g,m));if(!ns.some(Boolean))return'';return s.length>1?ns.map((n,m)=>n?(s[m].route?s[m].route+'：':'')+n:'').filter(Boolean).join('／'):ns[0]}
+const noteOf=(p,no)=>{const z=zOfNo(p,no);return z?zNoteTxt(z):''};
+function kdOf(p,x){return[...new Set(zlist(x).map(no=>zKind(zOfNo(p,no))))].join(',')}
+/* ---- RCS（規制予定ごと。内容が変わると署名が合わなくなり自動で外れる） ---- */
+function hash(t){let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return(h>>>0).toString(36)+t.length.toString(36)}
+function rcsSig(p,x,k){const a=autoOf(p,x,k);return hash(JSON.stringify([k,x.team||'',x.rteam||'',x.gt||'',x.gp||'',zlist(x),a.items.map(i=>[i.no,i.line,i.kp,i.time]),a.line,a.kp,a.time,x.place||'',x.content||'',[...(x.members||[])].sort(),zcgOf(x).map(q=>[q.nos,q.t]),!!x.cx]))}
+function rcsOn(p,x,k){return!!x.rcs&&x.rcs===rcsSig(p,x,k)}
+function rcOf(p,x,k){return x._rc!==undefined?x._rc:rcsOn(p,x,k)}
+function rcCnt(k){const vi=viewItems(k);if(!vi.length)return null;const n=vi.filter(o=>rcOf(o.p,o.x,k)).length;return n?{n,t:vi.length}:null}
+const rcLab=r=>r.n===r.t?'済み':' '+r.n+'/'+r.t;
 /* 文字の色・太字など（安全な書式だけを残して保存・表示する） */
 function rteClean(root){const P=[];let line=false;
   const nl=()=>{P.push({t:'\n'});line=false};
@@ -187,7 +205,7 @@ function zst(it,n){const v=Array.isArray(it.zsts)?it.zsts[n]:null;return Array.i
 function autoOf(p,it,k){const zl=zlist(it),ov=(n,m)=>{const q=zst(it,n);if(q)return q[m]||'';return(Array.isArray(it.zts)?it.zts[n]:(n===0?it.time:''))||''};
   const zs=zl.map((no,n)=>({z:((p&&p.zumen)||[]).find(x=>x.no&&x.no===no),n})).filter(o=>o.z);
   if(zs.length){const u=a=>[...new Set(a.filter(Boolean))],items=[];
-    zs.forEach(({z,n})=>zsegs(z).forEach((g,m,arr)=>items.push({no:z.no,first:m===0,multi:arr.length>1,line:segLine(g),kp:g.kp||'',time:ov(n,m)||segTime(z,g,k),mt:segTime(z,g,k),note:m===0?(z.note||''):''})));
+    zs.forEach(({z,n})=>zsegs(z).forEach((g,m,arr)=>items.push({no:z.no,first:m===0,multi:arr.length>1,line:segLine(g),kp:g.kp||'',time:ov(n,m)||segTime(z,g,k),mt:segTime(z,g,k),note:segNote(z,g,m)})));
     return{line:u(items.map(i=>i.line)).join(' ／ '),kp:u(items.map(i=>i.kp)).join(' ／ '),time:u(items.map(i=>i.time)).join('、'),hit:true,items}}
   const m=it.man||{};return{line:m.line||'',kp:m.kp||'',time:m.time||'',hit:false,items:[]}}
 /* ---------- 左右設定（工事ごと・路線×方向×日付） ---------- */
@@ -225,7 +243,7 @@ function openSd(){const dlg=$('#dlg'),p=P();if(S.ro||!p)return;
   if(!dlg.open)dlg.showModal()}
 /* ---------- 抑制情報 ---------- */
 function zsegs(z){return Array.isArray(z.segs)&&z.segs.length?z.segs:[{route:z.route||'',dir:z.dir||'',side:z.side||'',form:z.form||'',kp:z.kp||''}]}
-function segLine(g){return[g.route,g.dir,g.side,g.form].filter(Boolean).join(' ')}
+function segLine(g){return[g.route,g.dir,g.side,g.form].filter(Boolean).join(' ')+(g.cls?'［'+g.cls+'］':'')+(g.stop?'［競止］':'')}
 function zLine(z){return zsegs(z).map(segLine).filter(Boolean).join(' ／ ')}
 function zKp(z){return zsegs(z).map(g=>g.kp).filter(Boolean).join(' ／ ')}
 function ysRouteOk(r,g){const nm=t=>String(t||'').normalize('NFKC').replace(/\s+/g,'');return(!r.route||!g.route||nm(r.route)===nm(g.route))&&(!r.dir||!g.dir||nm(r.dir)===nm(g.dir))}
@@ -303,17 +321,22 @@ const pn=pid=>((S.projects[pid]||{}).name)||'';
 const pnTag=pid=>S.merge&&pid&&S.projects[pid]?'<span class="tag" style="--tc:#455a64">'+esc(pn(pid))+'</span>':'';
 function viewItems(k){const pids=S.merge||[S.pid],ps=Object.entries(S.projects).sort((a,b)=>(a[1].order||0)-(b[1].order||0)).map(e=>e[0]),out=[];
   pids.forEach(pid=>{const p=S.projects[pid];if(!p)return;(((S.days[pid+'_'+k]||{}).items)||[]).forEach((x,i)=>out.push({x,i,p,pid}))});
-  return out.sort((a,b)=>ps.indexOf(a.pid)-ps.indexOf(b.pid)||ordOf(a.x)-ordOf(b.x)||(a.p.teams||[]).findIndex(t=>t.id===a.x.team)-(b.p.teams||[]).findIndex(t=>t.id===b.x.team)||fmtTime(autoOf(a.p,a.x,k).time).localeCompare(fmtTime(autoOf(b.p,b.x,k).time)))}
+  return kfItems(out.sort((a,b)=>ps.indexOf(a.pid)-ps.indexOf(b.pid)||ordOf(a.x)-ordOf(b.x)||(a.p.teams||[]).findIndex(t=>t.id===a.x.team)-(b.p.teams||[]).findIndex(t=>t.id===b.x.team)||fmtTime(autoOf(a.p,a.x,k).time).localeCompare(fmtTime(autoOf(b.p,b.x,k).time))),k)}
+/* 本線／街路の表示切り替え（S.pkf＝印刷中の指定、S.kf＝画面の指定）。元データは変えず、表示用の写しだけ絞り込む */
+function kfItems(arr,k){const f=S.pkf||S.kf;if(!f||f==='all')return arr;
+  return arr.filter(o=>{const nos=zlist(o.x);return!nos.length||nos.some(no=>zKind(zOfNo(o.p,no))===f)}).map(o=>{const x=o.x,nos=zlist(x),keep=nos.map(no=>zKind(zOfNo(o.p,no))===f);if(keep.every(Boolean))return o;
+    const flt=a=>Array.isArray(a)?a.filter((_,n)=>keep[n]):a,x2=Object.assign({},x,{zumens:nos.filter((_,n)=>keep[n]),_rc:rcsOn(o.p,x,k)});
+    if(Array.isArray(x.zsts))x2.zsts=flt(x.zsts);if(Array.isArray(x.zts))x2.zts=flt(x.zts);x2.zumen=x2.zumens[0]||'';return Object.assign({},o,{x:x2})})}
 const ordOf=x=>Number.isFinite(x.ord)?x.ord:1e9;
 function allCx(k){const it=viewItems(k);return it.length>0&&it.every(o=>o.x.cx)}
-function marksData(){const pids=vp();return{ys:ysAll(pids),sd:sdAll(pids),rc:pids.filter(pid=>S.noday['r_'+pid])}}
-function marksAt(k,M){const sd=M.sd.filter(d=>(d.days||{})[k]);return{ys:M.ys.some(r=>r.d1<=k&&k<=r.d2),yx:M.ys.some(r=>r.d1<=k&&k<=r.d2&&r.ex&&r.ex[k]),sd:sd.length>0,adj:sd.some(d=>(d.adj||{})[k]),rc:M.rc.filter(pid=>((S.noday['r_'+pid]||{}).days||{})[k]).length}}
-function marksBtn(k,m){return(m.ys?'<button type="button" class="ysb" data-ys="'+k+'">⛔</button>':'')+(m.yx?'<button type="button" class="adb" data-ys="'+k+'">除外申請</button>':'')+(m.sd?'<button type="button" class="sdb" data-sdv="'+k+'">左右</button>':'')+(m.adj?'<button type="button" class="adb" data-sdv="'+k+'">協力願い</button>':'')+(m.rc?'<span class="rcs">RCS済み'+(S.merge?'（'+m.rc+'工事）':'')+'</span>':'')}
-function marksSm(m){return(m.ys||m.sd||m.adj||m.rc)?'<span class="mks">'+(m.ys?'<u>⛔</u>':'')+(m.yx?'<u class="a">除外</u>':'')+(m.sd?'<u>左右</u>':'')+(m.adj?'<u class="a">協力</u>':'')+(m.rc?'<u class="r">RCS</u>':'')+'</span>':''}
-function rcsSet(k){if(S.ro)return toast('閲覧のみのアカウントでは変更できません');if(!S.pid)return;const id='r_'+S.pid,cur=((S.noday[id]||{}).days||{})[k];
-  const doc=S.noday[id]=Object.assign({t:'r',pid:S.pid},S.noday[id]||{});doc.days=Object.assign({},doc.days);if(cur)delete doc.days[k];else doc.days[k]=1;
-  if(S.db)S.db.collection('noday').doc(id).set({t:'r',pid:S.pid,days:{[k]:cur?firebase.firestore.FieldValue.delete():1}},{merge:true}).catch(e=>toast('保存できません（'+(e.code||'エラー')+'）'));
-  render()}
+function marksData(){const pids=vp();return{ys:ysAll(pids),sd:sdAll(pids)}}
+function marksAt(k,M){const sd=M.sd.filter(d=>(d.days||{})[k]);return{ys:M.ys.some(r=>r.d1<=k&&k<=r.d2),yx:M.ys.some(r=>r.d1<=k&&k<=r.d2&&r.ex&&r.ex[k]),sd:sd.length>0,adj:sd.some(d=>(d.adj||{})[k]),rc:rcCnt(k)}}
+function marksBtn(k,m){return(m.ys?'<button type="button" class="ysb" data-ys="'+k+'">⛔</button>':'')+(m.yx?'<button type="button" class="adb" data-ys="'+k+'">除外申請</button>':'')+(m.sd?'<button type="button" class="sdb" data-sdv="'+k+'">左右</button>':'')+(m.adj?'<button type="button" class="adb" data-sdv="'+k+'">協力願い</button>':'')+(m.rc?'<span class="rcs">RCS'+rcLab(m.rc)+'</span>':'')}
+function marksSm(m){return(m.ys||m.sd||m.adj||m.rc)?'<span class="mks">'+(m.ys?'<u>⛔</u>':'')+(m.yx?'<u class="a">除外</u>':'')+(m.sd?'<u>左右</u>':'')+(m.adj?'<u class="a">協力</u>':'')+(m.rc?'<u class="r">RCS'+(m.rc.n===m.rc.t?'':m.rc.n+'/'+m.rc.t)+'</u>':'')+'</span>':''}
+function rcsItem(k,i){if(S.ro)return toast('閲覧のみのアカウントでは変更できません');if(!S.pid)return;
+  const key=S.pid+'_'+k,items=(((S.days[key]||{}).items)||[]),t0=items[i];if(!t0)return;
+  const id=t0.id,on=!rcsOn(P(),t0,k);
+  dayMerge(key,k,its=>{const t=id?its.find(x=>x.id===id):its[i];if(t){if(on)t.rcs=rcsSig(S.projects[S.pid],t,k);else delete t.rcs}return its});render();toast(on?'RCS済みにしました':'RCS済みを外しました')}
 function openMg(){const dlg=$('#dlg'),ps=Object.entries(S.projects).sort((a,b)=>(a[1].order||0)-(b[1].order||0)),cur=new Set(S.merge||[S.pid]);
   dlg.innerHTML='<div class="dl"><h3>工事を合体して表示</h3><div style="font-size:13px;opacity:.8">表示したい工事を選びます。合体表示中は閲覧用です。規制をタップすると、その工事の編集画面が開きます。</div>'
    +ps.map(([id,p])=>'<label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" data-mp="'+esc(id)+'" style="width:auto"'+(cur.has(id)?' checked':'')+'>'+esc(p.name)+'</label>').join('')
@@ -325,9 +348,9 @@ function openMg(){const dlg=$('#dlg'),ps=Object.entries(S.projects).sort((a,b)=>
   $('#mgOff').onclick=()=>{S.merge=null;dlg.close();render()};
   $('#mgX').onclick=()=>dlg.close();
   if(!dlg.open)dlg.showModal()}
-function marksPrt(m){return(m.ys?'<span class="pk">⛔</span>':'')+(m.yx?'<span class="pk a">除外申請</span>':'')+(m.sd?'<span class="pk s">左右</span>':'')+(m.adj?'<span class="pk a">協力願い</span>':'')+(m.rc?'<span class="pk r">RCS済み'+(S.merge?'（'+m.rc+'工事）':'')+'</span>':'')}
-function marksTxt(m){return[m.ys?'⛔':'',m.yx?'除外申請':'',m.sd?'左右':'',m.adj?'協力願い':'',m.rc?'RCS済み':''].filter(Boolean).join(' ')}
-function prNames(){return S.merge?S.merge.map(pn).join('・'):pn(S.pid)}
+function marksPrt(m){return(m.ys?'<span class="pk">⛔</span>':'')+(m.yx?'<span class="pk a">除外申請</span>':'')+(m.sd?'<span class="pk s">左右</span>':'')+(m.adj?'<span class="pk a">協力願い</span>':'')+(m.rc?'<span class="pk r">RCS'+rcLab(m.rc)+'</span>':'')}
+function marksTxt(m){return[m.ys?'⛔':'',m.yx?'除外申請':'',m.sd?'左右':'',m.adj?'協力願い':'',m.rc?'RCS'+rcLab(m.rc):''].filter(Boolean).join(' ')}
+function prNames(){return(S.merge?S.merge.map(pn).join('・'):pn(S.pid))+(S.pkf==='hon'?'（本線のみ）':S.pkf==='gai'?'（街路のみ）':'')}
 function prItem(o,k,ab){const x=o.x,t=teamOf(o.p,x.team),a=autoOf(o.p,x,k),rt=rteamOf(o.p,x.rteam),nos=zlist(x),grp={},
   tg=(n,c)=>'<span class="ptg" style="background:'+esc(c)+'">'+esc(n)+'</span>',
   gr=[x.gt,x.gp].filter(Boolean).join('　'),
@@ -340,7 +363,7 @@ function prItem(o,k,ab){const x=o.x,t=teamOf(o.p,x.team),a=autoOf(o.p,x,k),rt=rt
   const secH=nos.length?zSecs(x).map(q=>'<div>'+esc('規制図 '+q.nos.join('、'))+'</div>'+(hasD?q.nos.map(no=>det(no,nos.indexOf(no)).map((s,j)=>(j===0&&nos.length>1?no+'：':'')+s)).reduce((r,v)=>r.concat(v),[]).map(s=>'<div>'+esc(s)+'</div>').join(''):'')+(String(q.t||'').trim()?'<div style="white-space:pre-wrap">'+rteInner(q.h,q.t)+'</div>':'')).join(''):'',
   l2=[(ab||hasD)?'':(a.kp?'KP '+a.kp:''),(ab||hasD)?'':fmtTime(a.time)].filter(Boolean).join('　'),
   l4=(x.members||[]).length?'👷 '+x.members.join('、'):'';
-  return '<div class="pi'+(x.cx?' cx':'')+'" style="border-left-color:'+esc(t.color)+'"><div>'+(S.merge?tg(pn(o.pid),'#455a64'):'')+tg(t.name,t.color)+(rt?tg(rt.name,rt.color):'')+(x.cx?tg('中止','#c62828'):'')+((ab||hasD)?'':esc(a.line||''))+'</div>'+(lz?'<div>'+esc(lz)+'</div>':'')+secH+(l2?'<div>'+esc(l2)+'</div>':'')+(gr?'<div>'+esc('集合　'+gr)+'</div>':'')+(x.place?'<div>'+esc('📍'+x.place)+'</div>':'')+(body?'<div style="white-space:pre-wrap">'+(x.contentH?richHtml(x.contentH,body):esc(body))+'</div>':'')+(l4?'<div>'+esc(l4)+'</div>':'')+'</div>'}
+  return '<div class="pi'+(x.cx?' cx':'')+'" style="border-left-color:'+esc(t.color)+'"><div>'+(S.merge?tg(pn(o.pid),'#455a64'):'')+tg(t.name,t.color)+(rt?tg(rt.name,rt.color):'')+(x.cx?tg('中止','#c62828'):'')+(rcOf(o.p,x,k)?tg('RCS済み','#2e7d32'):'')+((ab||hasD)?'':esc(a.line||''))+'</div>'+(lz?'<div>'+esc(lz)+'</div>':'')+secH+(l2?'<div>'+esc(l2)+'</div>':'')+(gr?'<div>'+esc('集合　'+gr)+'</div>':'')+(x.place?'<div>'+esc('📍'+x.place)+'</div>':'')+(body?'<div style="white-space:pre-wrap">'+(x.contentH?richHtml(x.contentH,body):esc(body))+'</div>':'')+(l4?'<div>'+esc(l4)+'</div>':'')+'</div>'}
 function prDayBg(k){const n=isNd(k),z=isZs(k);return n&&z?'background:linear-gradient(90deg,var(--nd) 50%,var(--zc) 50%)':n?'background:var(--nd)':z?'background:var(--zc)':''}
 function prMonth(y,mo,cap,ab){const first=new Date(y,mo,1),dim=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7,W=Math.ceil((off+dim)/7),st=new Date(y,mo,1-off),M=marksData(),cells=[],rowMax=Array(W).fill(0);
   for(let i=0;i<W*7;i++){const d=new Date(st.getFullYear(),st.getMonth(),st.getDate()+i),k=ymd(d),inM=d.getMonth()===mo,vi=inM?viewItems(k):[];cells.push({d,k,inM,vi});rowMax[Math.floor(i/7)]=Math.max(rowMax[Math.floor(i/7)],vi.length)}
@@ -357,7 +380,8 @@ function prWeek(k0,ab){const[st,en]=prWeekRange(k0),M=marksData(),f=d=>(d.getMon
     h+='<div class="pwc" style="'+prDayBg(k)+'"><div class="pwh">'+f(d)+'（'+WD[d.getDay()]+'）'+markTags(k)+marksPrt(m)+'</div>'
       +viewItems(k).map(o=>card(o.p,o.x,o.i,k,true,o.pid,!ab,ab,true)).join('')+'</div>'}
   return h+'</div>'}
-function runPrint(mode,arg,ab){let el=$('#prt');if(el)el.remove();el=document.createElement('div');el.id='prt';document.body.appendChild(el);
+function runPrint(mode,arg,ab,kf){S.pkf=(kf==='hon'||kf==='gai')?kf:'';try{_runPrint(mode,arg,ab)}finally{S.pkf=''}}
+function _runPrint(mode,arg,ab){let el=$('#prt');if(el)el.remove();el=document.createElement('div');el.id='prt';document.body.appendChild(el);
   const setF=v=>el.style.setProperty('--pf',v+'pt'),measure=()=>{el.style.cssText='display:block;position:fixed;left:-9999px;top:0;width:281mm'},done=f=>{el.style.cssText='';setF(f)};
   if(mode==='week'){el.innerHTML=prWeek(arg,ab);let f=7.5;measure();setF(f);
     const over=()=>[...el.querySelectorAll('.pwc')].some(c=>c.scrollHeight>c.clientHeight+1);while(over()&&f>4.5){f-=.5;setF(f)}done(f)}
@@ -371,13 +395,14 @@ function openPrint(){let pa='1';try{pa=localStorage.getItem('kc_pab')||'1'}catch
    +'<div class="row" style="align-items:center"><label style="flex:0 0 auto;flex-direction:row;align-items:center;gap:6px"><input type="radio" name="pr" value="week" style="width:auto"'+(wk?' checked':'')+'>1週間</label><input type="date" id="prD" value="'+S.sel+'"></div><div id="prDt" style="font-size:12px;opacity:.75;margin-top:-6px"></div>'
    +'<div class="row" style="align-items:center"><label style="flex:0 0 auto;flex-direction:row;align-items:center;gap:6px"><input type="radio" name="pr" value="month" style="width:auto"'+(wk?'':' checked')+'>1か月</label><input type="month" id="prM" value="'+mv+'"></div>'
    +'<div class="row" style="align-items:center"><span style="font-size:13px">表示</span><label style="flex:0 0 auto;flex-direction:row;align-items:center;gap:6px"><input type="radio" name="pa" value="1" style="width:auto"'+(pa==='0'?'':' checked')+'>省略表示</label><label style="flex:0 0 auto;flex-direction:row;align-items:center;gap:6px"><input type="radio" name="pa" value="0" style="width:auto"'+(pa==='0'?' checked':'')+'>詳細表示</label></div>'
+   +'<div class="row" style="align-items:center;flex-wrap:wrap"><span style="font-size:13px">対象</span>'+[['all','本線・街路の両方'],['hon','本線のみ'],['gai','街路のみ']].map(([v,l])=>'<label style="flex:0 0 auto;flex-direction:row;align-items:center;gap:6px"><input type="radio" name="pk" value="'+v+'" style="width:auto"'+(S.kf===v?' checked':'')+'>'+l+'</label>').join('')+'</div>'
    +'<div class="btns"><button type="button" class="btn p" id="prGo">印刷</button><button type="button" class="btn" id="prX">閉じる</button></div></div>';
   const upd=()=>{const v=$('#prD').value||S.sel,[st,en]=prWeekRange(v);$('#prDt').textContent='印刷する週：'+f(st)+'（月）～'+f(en)+'（日）'};
   upd();$('#prD').oninput=()=>{upd();dlg.querySelector('[name=pr][value=week]').checked=true};$('#prM').oninput=()=>{dlg.querySelector('[name=pr][value=month]').checked=true};
   dlg.onclick=null;$('#prX').onclick=()=>dlg.close();
-  $('#prGo').onclick=()=>{const m=dlg.querySelector('[name=pr]:checked').value,ab=dlg.querySelector('[name=pa]:checked').value==='1';try{localStorage.setItem('kc_pab',ab?'1':'0')}catch(e){}
-    if(m==='week'){const v=$('#prD').value||S.sel;dlg.close();runPrint('week',v,ab)}
-    else{const mm=($('#prM').value||mv).split('-');dlg.close();runPrint('month',{y:+mm[0],m:+mm[1]-1},ab)}};
+  $('#prGo').onclick=()=>{const m=dlg.querySelector('[name=pr]:checked').value,ab=dlg.querySelector('[name=pa]:checked').value==='1',kf=dlg.querySelector('[name=pk]:checked').value;try{localStorage.setItem('kc_pab',ab?'1':'0')}catch(e){}
+    if(m==='week'){const v=$('#prD').value||S.sel;dlg.close();runPrint('week',v,ab,kf)}
+    else{const mm=($('#prM').value||mv).split('-');dlg.close();runPrint('month',{y:+mm[0],m:+mm[1]-1},ab,kf)}};
   if(!dlg.open)dlg.showModal()}
 function useP(b){if(b&&b.dataset.p&&b.dataset.p!==S.pid&&S.projects[b.dataset.p]){S.pid=b.dataset.p;try{localStorage.setItem('kc_pid',S.pid)}catch(e){}}}
 function markTags(k){return(allCx(k)?'<span class="tag" style="--tc:var(--cx);margin:0 0 0 6px;font-size:11px">中止</span>':'')+(isNd(k)?'<span class="tag mkn">ノー工事デー</span>':'')+(isZs(k)?'<span class="tag mkz">0時抑制</span>':'')}
@@ -394,8 +419,8 @@ function render(){
   for(let i=0;i<weeks*7;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),vi=viewItems(k),seen=new Set(),dots=[];
     vi.forEach(o=>{const kk=o.pid+'|'+o.x.team;if(seen.has(kk))return;seen.add(kk);dots.push('<i'+(vi.filter(q=>q.pid===o.pid&&q.x.team===o.x.team).every(q=>q.x.cx)?' class="x"':'')+' style="background:'+esc(teamOf(o.p,o.x.team).color)+'"></i>')});
     h+='<button type="button" class="c'+(d.getMonth()!==S.m?' o':'')+(d.getDay()===0?' su':d.getDay()===6?' sa':'')+(k===S.sel?' sel':'')+(k===today?' td':'')+(isNd(k)?' nd':'')+(isZs(k)?' zs':'')+(vi.length&&vi.every(o=>o.x.cx)?' cx':'')+'" data-d="'+k+'"><span class="n">'+d.getDate()+'</span>'+marksSm(marksAt(k,MK))+'<span class="dots">'+dots.join('')+'</span>'+(SDI&&SDI[k]?'<span class="sdm">'+esc(SDI[k])+'</span>':'')+'</button>'}
-  $('#grid').innerHTML=h;document.documentElement.style.setProperty('--nd',((S.settings.noday||{}).color)||'#fff176');document.documentElement.style.setProperty('--zc',((S.settings.noday||{}).zcolor)||'#90caf9');document.documentElement.style.setProperty('--cx',((S.settings.noday||{}).cxcolor)||'#e53935');$('#bNd').classList.toggle('p',S.md==='nd');$('#bZs').classList.toggle('p',S.md==='z');$('#ndh').textContent=S.md==='nd'?'日付をタップすると、ノー工事デーのオン・オフを切り替えます（全工事共通）':S.md==='z'?'日付をタップすると、0時抑制のオン・オフを切り替えます（全工事共通）':S.md==='c'?'日付の枠をタップ＝選んだ班の規制をその日まとめて中止／解除。規制をタップ＝1件ずつ切り替え':S.md==='s'&&S.sd?'日付をタップすると、「'+[S.sd.route,S.sd.dir].filter(Boolean).join(' ')+'」の左右「'+S.sd.side+'」を設定／解除します（もう一度タップで解除）':S.md==='r'?'日付をタップすると、RCS済みのオン・オフを切り替えます（この工事）':'';
-  $('#bCx').classList.toggle('p',S.md==='c');$('#bSd').classList.toggle('p',S.md==='s');$('#bRc').classList.toggle('p',S.md==='r');$('#bMg').classList.toggle('p',!!S.merge);
+  $('#grid').innerHTML=h;document.documentElement.style.setProperty('--nd',((S.settings.noday||{}).color)||'#fff176');document.documentElement.style.setProperty('--zc',((S.settings.noday||{}).zcolor)||'#90caf9');document.documentElement.style.setProperty('--cx',((S.settings.noday||{}).cxcolor)||'#e53935');$('#bNd').classList.toggle('p',S.md==='nd');$('#bZs').classList.toggle('p',S.md==='z');$('#ndh').textContent=S.md==='nd'?'日付をタップすると、ノー工事デーのオン・オフを切り替えます（全工事共通）':S.md==='z'?'日付をタップすると、0時抑制のオン・オフを切り替えます（全工事共通）':S.md==='c'?'日付の枠をタップ＝選んだ班の規制をその日まとめて中止／解除。規制をタップ＝1件ずつ切り替え':S.md==='s'&&S.sd?'日付をタップすると、「'+[S.sd.route,S.sd.dir].filter(Boolean).join(' ')+'」の左右「'+S.sd.side+'」を設定／解除します（もう一度タップで解除）':S.md==='r'?'規制（予定）をタップすると、その予定のRCS済みをオン・オフします。予定の内容を変更すると自動で外れます':'';
+  $('#bCx').classList.toggle('p',S.md==='c');$('#bSd').classList.toggle('p',S.md==='s');$('#bRc').classList.toggle('p',S.md==='r');$('#bMg').classList.toggle('p',!!S.merge);$('#bXa').classList.toggle('p',!!S.xa);$('#bXa').textContent=S.xa?'全て閉じる':'全展開';$('#bZl').hidden=!!S.merge;$('#kfs').innerHTML='<i>表示</i>'+[['all','全て'],['hon','本線'],['gai','街路']].map(([v,l])=>'<button type="button" class="chip'+(S.kf===v?' on':'')+'" data-kf="'+v+'">'+l+'</button>').join('');
   ['bNd','bZs','bCx','bSd','bYs','bRc','bZm'].forEach(id=>{$('#'+id).hidden=S.ro||!!S.merge});
   $('#mgs').innerHTML=S.merge?'<button type="button" class="chip on">合体表示中（'+S.merge.length+'工事）</button>':'';
   $('#sds').innerHTML=S.md==='s'&&S.sd?'<button type="button" class="chip on">'+esc([S.sd.route,S.sd.dir].filter(Boolean).join(' ')+'　'+S.sd.side)+'</button>':'';
@@ -421,17 +446,17 @@ function card(p,x,i,k,full,pid,exp,ab,pr){const t=teamOf(p,x.team),a=autoOf(p,x,
   a.items.forEach(z=>(grp[z.no]=grp[z.no]||[]).push(z));
   const fm=z=>[z.line,z.kp?'KP '+z.kp:'',fmtTime(z.time)].filter(Boolean).join('　'),
   det=(no,n)=>[...(grp[no]&&grp[no].length?grp[no].map(fm):(n===0?[fm({line:a.line,kp:a.kp,time:a.time})]:[])).filter(Boolean),...(noteOf(p,no)?['備考：'+noteOf(p,no)]:[])],
-  pill=no=>{const key=base+no,on=exp||S.zx[key];return ab?'<span class="zb pz">'+esc(no)+'</span>':'<span class="zb'+(on?' on':'')+'" role="button" data-zx="'+esc(key)+'">'+esc(no)+'</span>'},
-  detH=no=>{if(ab)return '';const key=base+no,on=exp||S.zx[key],ds=det(no,nos.indexOf(no));return ds.length?'<div class="m zl" data-zd="'+esc(key)+'"'+(on?'':' style="display:none"')+'>'+(nos.length>1?esc(no)+'：':'')+ds.map(esc).join('<br>')+'</div>':''},
+  pill=no=>{const key=base+no,on=exp||S.xa||S.zx[key];return ab?'<span class="zb pz">'+esc(no)+'</span>':'<span class="zb'+(on?' on':'')+'" role="button" data-zx="'+esc(key)+'">'+esc(no)+'</span>'},
+  detH=no=>{if(ab)return '';const key=base+no,on=exp||S.xa||S.zx[key],ds=det(no,nos.indexOf(no));return ds.length?'<div class="m zl" data-zd="'+esc(key)+'"'+(on?'':' style="display:none"')+'>'+(nos.length>1?esc(no)+'：':'')+ds.map(esc).join('<br>')+'</div>':''},
   secH=zSecs(x).map(q=>(pr?'<div class="zp">規制図 '+esc(q.nos.join('、'))+'</div>':'<div class="zq">'+q.nos.map(pill).join('')+'</div>')+q.nos.map(detH).join('')+(String(q.t||'').trim()?'<div class="zcn">'+rteInner(q.h,q.t)+'</div>':'')).join(''),
   none=ab?'<b>（規制未設定）</b>':(a.line||a.kp||a.time?'<div class="m zl">'+esc(fm({line:a.line,kp:a.kp,time:a.time}))+'</div>':'<b>（規制未設定）</b>'),
-  cxTag=x.cx?'<span class="tag" style="--tc:var(--cx)">中止</span>':'';
+  cxTag=x.cx?'<span class="tag" style="--tc:var(--cx)">中止</span>':'',rcTag=rcOf(p,x,k)?'<span class="tag" style="--tc:#2e7d32">RCS済み</span>':'';
   return '<button type="button" class="it'+(x.cx?' cx':'')+'" data-i="'+i+'" data-d="'+k+'" data-p="'+esc(pid||S.pid)+'" style="--tc:'+esc(t.color)+'">'
-   +'<div class="hd">'+pnTag(pid)+'<span class="tag">'+esc(t.name)+'</span>'+rtTag+cxTag+'</div>'
+   +'<div class="hd">'+pnTag(pid)+'<span class="tag">'+esc(t.name)+'</span>'+rtTag+cxTag+rcTag+'</div>'
    +(nos.length?secH:none)
    +(gr?'<div class="gr">集合　'+esc(gr)+'</div>':'')
    +(x.place?'<div class="m">📍'+esc(x.place)+'</div>':'')+(body?'<div style="white-space:pre-wrap">'+(x.contentH?richHtml(x.contentH,body):esc(body))+'</div>':'')+((x.members||[]).length?'<div class="m">👷 '+esc(x.members.join('、'))+'</div>':'')+'</button>'}
-function zxToggle(b){const key=b.dataset.zx,on=!S.zx[key];if(on)S.zx[key]=1;else delete S.zx[key];const it=b.closest('.it');
+function zxToggle(b){if(S.xa)return toast('全展開表示中です。「全て閉じる」で戻せます');const key=b.dataset.zx,on=!S.zx[key];if(on)S.zx[key]=1;else delete S.zx[key];const it=b.closest('.it');
   if(it)it.querySelectorAll('[data-zd]').forEach(d=>{if(d.dataset.zd===key)d.style.display=on?'':'none'});b.classList.toggle('on',on)}
 function renderWeek(){
   const p=P(),el=$('#wk');if(document.body.dataset.v!=='week')return;const M=marksData();
@@ -451,13 +476,14 @@ function openEdit(i){
   $('#dp').innerHTML=(c.place||[]).map(v=>'<option value="'+esc(v)+'">').join('');$('#dg').innerHTML=(c.gather||[]).map(v=>'<option value="'+esc(v)+'">').join('');
   const dlg=$('#dlg'),ro=S.ro,rtOpen={};
   const zsel=zlist(it).length?zlist(it):[''];
+  const zm=zsel.map(v=>((it.zmemo||{})[v])||'');
   const zOf=v=>(p.zumen||[]).find(x=>x.no===v)||{no:v};
   const segMt=v=>{const z=zOf(v);return zsegs(z).map(g=>segTime(z,g,S.sel))};
   const ovr=(n,m)=>{const q=zst(it,n);if(q)return q[m]||'';return(Array.isArray(it.zts)?it.zts[n]:(n===0?it.time:''))||''};
   const zt=zsel.map((v,n)=>segMt(v).map((mt,m)=>ovr(n,m)||mt)),ztD=zsel.map((v,n)=>segMt(v).map((mt,m)=>!!ovr(n,m)));
   const ysD=ysNear(ysAll(),S.sel),sdD=sdOn(S.sel);
   const zopt=v=>{const zl=(p.zumen||[]).slice();if(v&&!zl.some(z=>z.no===v))zl.push({no:v});return '<option value="">（なし・手入力）</option>'+zl.map(z=>{const hit=ysD.filter(r=>ysBlock(r,z,S.sel)),sh=sdBlock(sdD,z)?sdD.filter(r=>!r.adj):[],blk=hit.length>0||sh.length>0;
-    return '<option value="'+esc(z.no)+'"'+(z.no===v?' selected':'')+(blk&&z.no!==v?' disabled':'')+'>'+esc(z.no+(zLine(z)?'　'+zLine(z):'')+(zKp(z)?'　KP '+zKp(z):'')+(z.note?'　【'+z.note+'】':'')+(hit.length?'　⛔抑制：'+[...new Set(hit.map(r=>r.c||'抑制'))].join('／'):'')+(sh.length?'　⛔左右：この日は'+[...new Set(sh.map(r=>r.side))].join('／')+'のみ':''))+'</option>'}).join('')};
+    return '<option value="'+esc(z.no)+'"'+(z.no===v?' selected':'')+(blk&&z.no!==v?' disabled':'')+'>'+esc(z.no+(zKind(z)==='gai'?'　【街路】':'')+(zLine(z)?'　'+zLine(z):'')+(zKp(z)?'　KP '+zKp(z):'')+(zNoteTxt(z)?'　【'+zNoteTxt(z)+'】':'')+(hit.length?'　⛔抑制：'+[...new Set(hit.map(r=>r.c||'抑制'))].join('／'):'')+(sh.length?'　⛔左右：この日は'+[...new Set(sh.map(r=>r.side))].join('／')+'のみ':''))+'</option>'}).join('')};
   dlg.innerHTML='<div class="dl"><h3>'+esc(S.sel)+(i>=0?' の規制':' 規制を追加')+'</h3><fieldset id="fs" style="border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:10px"'+(ro?' disabled':'')+'>'
    +'<label>班<select id="eT"><option value="">（なし）</option>'+p.teams.map(t=>'<option value="'+esc(t.id)+'"'+(t.id===it.team?' selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select></label>'
    +'<label>規制班<select id="eR"><option value="">（なし）</option>'+(p.rteams||[]).map(t=>'<option value="'+esc(t.id)+'"'+(t.id===it.rteam?' selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select></label>'
@@ -475,15 +501,16 @@ function openEdit(i){
   const zrows=()=>{$('#zL').innerHTML=zs.map((v,n)=>{const sc=v?zsegs(zOf(v)).length:0;
     return '<div style="display:flex;flex-direction:column;gap:4px"><div class="row"><select data-n="'+n+'" style="flex:2">'+zopt(v)+'</select>'+(v&&sc===1?'<input data-tm="'+n+'" data-m="0" placeholder="規制時間" value="'+esc(zt[n][0])+'" style="flex:1.2">':'')+'<button type="button" class="ib" data-x="'+n+'" style="flex:0 0 auto;color:#c0392b">✕</button></div>'
      +(v&&sc>1?zt[n].map((t,m)=>'<div class="row" style="align-items:center;padding-left:10px"><span style="flex:2;font-size:12px;opacity:.8">'+esc(segLab(v,m))+'</span><input data-tm="'+n+'" data-m="'+m+'" placeholder="規制時間" value="'+esc(t)+'" style="flex:1.2"></div>').join(''):'')
+     +(v?'<input data-zm="'+n+'" maxlength="200" placeholder="メモ（この規制図のメモ。カレンダーには表示されません）" value="'+esc(zm[n]||'')+'" style="font-size:14px;padding:5px 8px">':'')
      +'</div>'}).join('')};
   const grows=()=>{const ns=zs.filter(Boolean);groups.forEach(g=>{g.nos=g.nos.filter(no=>ns.includes(no))});
     $('#zG').innerHTML=groups.map((g,gi)=>'<div style="border:1px dashed var(--ln);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:4px"><div style="font-size:12px;opacity:.8">この作業内容を書く規制図（複数選べます）</div><div class="chips">'+[...new Set(ns)].map(no=>'<button type="button" class="chip'+(g.nos.includes(no)?' on':'')+'" data-gz="'+gi+'" data-no="'+esc(no)+'">'+esc(no)+'</button>').join('')+(ns.length?'':'<span class="empty" style="padding:0">先に規制図を選んでください</span>')+'</div><div class="rtw">'+(ro?'':rteBar('g'+gi,rtOpen['g'+gi]))+'<div class="rte s" contenteditable="'+(ro?'false':'true')+'" data-gi="'+gi+'" data-ph="作業内容">'+rteInner(g.h,g.t)+'</div></div>'+(ro?'':'<button type="button" class="btn d" data-gdel="'+gi+'" style="align-self:flex-end">この作業内容を削除</button>')+'</div>').join('')};
   const upd=()=>{const a=autoOf(p,{zumens:zs.filter(Boolean)},S.sel);$('#eA').style.display=a.hit?'block':'none';$('#eM').style.display=a.hit?'none':'grid';$('#eA').innerHTML=a.items.map((z,i)=>(i?(z.first?'<hr style="border:0;border-top:1px solid var(--ln)">':'<br>'):'')+esc((z.first?z.no:'　')+'：'+z.line+'　KP：'+(z.kp||'－')+(z.note?'　備考：'+z.note:''))).join('')};
   chips();zrows();upd();grows();
-  $('#zL').onchange=e=>{const n=e.target.dataset.n;if(n==null)return;zs[+n]=e.target.value;zt[+n]=segMt(zs[+n]);ztD[+n]=zt[+n].map(()=>false);zrows();upd();grows()};
-  $('#zL').oninput=e=>{const n=e.target.dataset.tm;if(n==null)return;zt[+n][+e.target.dataset.m]=e.target.value;ztD[+n][+e.target.dataset.m]=true};
-  $('#zL').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;const x=+b.dataset.x;zs.splice(x,1);zt.splice(x,1);ztD.splice(x,1);if(!zs.length){zs.push('');zt.push(['']);ztD.push([false])}zrows();upd();grows()};
-  $('#aZs').onclick=()=>{zs.push('');zt.push(['']);ztD.push([false]);zrows()};
+  $('#zL').onchange=e=>{const n=e.target.dataset.n;if(n==null)return;zs[+n]=e.target.value;zm[+n]=((it.zmemo||{})[zs[+n]])||'';zt[+n]=segMt(zs[+n]);ztD[+n]=zt[+n].map(()=>false);zrows();upd();grows()};
+  $('#zL').oninput=e=>{if(e.target.dataset.zm!=null){zm[+e.target.dataset.zm]=e.target.value;return}const n=e.target.dataset.tm;if(n==null)return;zt[+n][+e.target.dataset.m]=e.target.value;ztD[+n][+e.target.dataset.m]=true};
+  $('#zL').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;const x=+b.dataset.x;zs.splice(x,1);zt.splice(x,1);ztD.splice(x,1);zm.splice(x,1);if(!zs.length){zs.push('');zt.push(['']);ztD.push([false]);zm.push('')}zrows();upd();grows()};
+  $('#aZs').onclick=()=>{zs.push('');zt.push(['']);ztD.push([false]);zm.push('');zrows()};
   $('#cM').onclick=e=>{const n=e.target.dataset.n;if(n==null)return;sel.has(n)?sel.delete(n):sel.add(n);chips()};
   $('#aM').onclick=()=>{const n=$('#nM').value.trim();if(n){extra.push(n);sel.add(n);$('#nM').value='';chips()}};
   $('#cC').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;const ed=$('#eC'),r=rteClean(ed);ed.innerHTML=r.h+(r.h?'\n':'')+esc(v)};
@@ -505,6 +532,8 @@ function openEdit(i){
     const cs=rteState($('#eC'));
     const n={id:it.id||uid(),team:$('#eT').value,rteam:$('#eR').value,gp:$('#eGp').value.trim(),gt:$('#eGt').value.trim(),zumens:z,zsts,zumen:z[0]||'',time:'',cx:!!it.cx,man:a.hit?{}:{line:$('#mL').value.trim(),kp:$('#mK').value.trim(),time:$('#mT').value.trim()},place:$('#eP').value.trim(),content:cs.t,contentH:cs.h,members:[...sel]};
     const zcg=groups.map(g=>({nos:[...new Set(g.nos.filter(no=>z.includes(no)))],t:g.t,h:g.h})).filter(g=>g.nos.length&&String(g.t||'').trim());if(zcg.length)n.zcg=zcg;
+    const zmo={};zs.forEach((v,j)=>{const t=String(zm[j]||'').trim();if(v&&t)zmo[v]=t});if(Object.keys(zmo).length)n.zmemo=zmo;
+    if(i>=0&&it.rcs&&it.rcs===rcsSig(p,it,S.sel)&&rcsSig(p,n,S.sel)===it.rcs)n.rcs=it.rcs;
     const oid=i>=0?(day.items[i]||{}).id:null;
     if(Number.isFinite(it.ord))n.ord=it.ord;
     dayMerge(key,S.sel,items=>{let k=oid?items.findIndex(x=>x.id===oid):(i>=0&&i<items.length?i:-1);k>=0?items[k]=n:items.push(n);return items});
@@ -545,25 +574,68 @@ function openSet(){
     S.projects[S.pid]=np;fsSet('projects',S.pid,np);const nc=$('#sNd').value,zc=$('#sZc').value,cc=$('#sCx').value;S.settings.noday={color:nc,zcolor:zc,cxcolor:cc};fsSet('settings','noday',{color:nc,zcolor:zc,cxcolor:cc});dlg.close();render();toast('保存しました')}}
   dlg.showModal();
 }
-const SGK={route:'路線',dir:'方向',side:'左右',form:'規制形態',kp:'KP'},WN=['日','月','火','水','木','金','土'];
-function sgHtml(g,z){g=g||{};z=z||{};const base=g.time||z.time||'';return '<div class="sg">'+Object.keys(SGK).map(k=>'<label>'+SGK[k]+'<input data-s="'+k+'" value="'+esc(g[k]||'')+'"></label>').join('')+'<div style="grid-column:1/-1;font-size:12px;opacity:.8">曜日ごとの規制時間</div><div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px">'+WN.map((w,n)=>'<label style="font-size:12px">'+w+'<input data-w="'+n+'" value="'+esc((Array.isArray(g.wt)&&g.wt[n])||base)+'"></label>').join('')+'</div><button type="button" class="btn d" data-sgdel="1" style="grid-column:1/-1">この路線を削除</button></div>'}
-function zrHtml(z){z=z||{};return '<div class="zr"><label style="grid-column:1/-1">番号<input data-k="no" value="'+esc(z.no||'')+'"></label><label style="grid-column:1/-1">備考（20文字以内）<input data-k="note" maxlength="20" value="'+esc(z.note||'')+'"></label><div class="sgs" style="grid-column:1/-1;display:flex;flex-direction:column;gap:6px">'+zsegs(z).map(g=>sgHtml(g,z)).join('')+'</div><button type="button" class="btn" data-sgadd="1" style="grid-column:1/-1">＋路線を追加（複数路線の規制図）</button><button type="button" class="btn d" data-del="1" style="grid-column:1/-1">この規制図を削除</button></div>'}
-function openZumen(){const p=P(),dlg=$('#dlg');if(!p||S.ro)return;
-  dlg.innerHTML='<div class="dl"><h3>規制図設定（'+esc(p.name)+'）</h3><div style="font-size:13px;opacity:.8">規制図の番号と、路線ごとの方向・左右・規制形態・KP・曜日ごとの規制時間を設定します。路線が複数ある規制図は「＋路線を追加」で増やします。</div>'
-   +'<div id="sZ" style="display:flex;flex-direction:column;gap:10px">'+(p.zumen||[]).map(zrHtml).join('')+'</div><button type="button" class="btn" id="aZ" style="align-self:flex-start">＋規制図を追加</button>'
-   +'<div class="btns"><button type="button" class="btn p" id="zS">保存</button><button type="button" class="btn" id="zX">閉じる</button></div></div>';
-  dlg.onclick=e=>{const sd=e.target.closest('[data-sgdel]');if(sd){const g=sd.closest('.sg');if(g.parentElement.children.length>1)g.remove();else g.querySelectorAll('input').forEach(i=>i.value='');return}
+const SGK={route:'路線',dir:'方向',side:'左右',form:'規制形態',kp:'KP'},WN=['日','月','火','水','木','金','土'],CLS=['出入口','JCT','PA'];
+function sgHtml(g,z,m){g=g||{};z=z||{};const base=g.time||z.time||'',note=typeof g.note==='string'?g.note:(m===0?(z.note||''):'');
+  return '<div class="sg">'+Object.keys(SGK).map(k=>'<label>'+SGK[k]+'<input data-s="'+k+'" value="'+esc(g[k]||'')+'"></label>').join('')
+   +'<label>本線等区分<select data-s="cls"><option value="">（なし）</option>'+CLS.map(v=>'<option value="'+v+'"'+(g.cls===v?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'
+   +'<label style="flex-direction:row;align-items:center;gap:8px;align-self:end;padding-bottom:8px;font-size:14px;color:var(--ink)"><input type="checkbox" data-s="stop" style="width:auto"'+(g.stop?' checked':'')+'>競止</label>'
+   +'<label style="grid-column:1/-1">備考（20文字以内・この路線の備考）<input data-s="note" maxlength="20" value="'+esc(note)+'"></label>'
+   +'<div style="grid-column:1/-1;font-size:12px;opacity:.8">曜日ごとの規制時間</div><div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px">'+WN.map((w,n)=>'<label style="font-size:12px">'+w+'<input data-w="'+n+'" value="'+esc((Array.isArray(g.wt)&&g.wt[n])||base)+'"></label>').join('')+'</div><button type="button" class="btn d" data-sgdel="1" style="grid-column:1/-1">この路線を削除</button></div>'}
+function zrHtml(z){z=z||{};return '<div class="zr"><label style="grid-column:1/-1">番号<input data-k="no" value="'+esc(z.no||'')+'"></label><label style="grid-column:1/-1">区分（この規制図は本線か街路か）<select data-k="kind"><option value="hon"'+(zKind(z)==='hon'?' selected':'')+'>本線</option><option value="gai"'+(zKind(z)==='gai'?' selected':'')+'>街路</option></select></label><div class="sgs" style="grid-column:1/-1;display:flex;flex-direction:column;gap:6px">'+zsegs(z).map((g,m)=>sgHtml(g,z,m)).join('')+'</div><button type="button" class="btn" data-sgadd="1" style="grid-column:1/-1">＋路線を追加（複数路線の規制図）</button><button type="button" class="btn d" data-del="1" style="grid-column:1/-1">この規制図を削除</button></div>'}
+const zDesc=z=>{const s=zsegs(z);return{'区分':KN[zKind(z)],'規制':s.map(g=>[g.route,g.dir,g.side,g.form].filter(Boolean).join(' ')).join(' ／ '),'KP':zKp(z),'本線等区分':s.map(g=>g.cls||'').filter(Boolean).join('／'),'競止':s.some(g=>g.stop)?'あり':'','曜日別規制時間':s.map(g=>(g.wt||[]).join('/')).filter(t=>t.replace(/\//g,'')).join(' ／ '),'備考':s.map((g,m)=>segNote(z,g,m)).filter(Boolean).join(' ／ ')}};
+/* 規制図設定の追加・変更・削除を履歴に残す */
+function zLog(a,b){const A=new Map(a.map(z=>[z.no,z])),B=new Map(b.map(z=>[z.no,z])),out=[],mk=(op,z,ex)=>Object.assign({op,pid:S.pid,pn:pn(S.pid),d:'',zn:z.no,kd:zKind(z),s:'規制図 '+z.no+'　'+[KN[zKind(z)],zLine(z),zKp(z)?'KP '+zKp(z):''].filter(Boolean).join('　')},ex||{});
+  b.forEach(z=>{const o=A.get(z.no);if(!o){out.push(mk('zadd',z));return}const x=zDesc(o),y=zDesc(z),ch=Object.keys(y).filter(f=>x[f]!==y[f]).map(f=>({f,a:cut(x[f]),b:cut(y[f])}));if(ch.length)out.push(mk('zedit',z,{ch}))});
+  a.forEach(z=>{if(!B.has(z.no))out.push(mk('zdel',z))});hLog(out)}
+/* only: 未指定＝全件 ／ ''＝新規1件 ／ 番号＝その1件だけ。back: 保存・閉じた後に戻る画面 */
+function openZumen(only,back){const p=P(),dlg=$('#dlg');if(!p||S.ro)return;
+  const all=p.zumen||[],one=only!=null,rows=one?(only===''?[{}]:all.filter(z=>z.no===only)):all;dlg.style.width='';
+  dlg.innerHTML='<div class="dl"><h3>規制図設定（'+esc(p.name)+'）'+(one?(only===''?'　新規':'　'+esc(only)):'')+'</h3><div style="font-size:13px;opacity:.8">規制図の番号・区分（本線／街路）と、路線ごとの方向・左右・規制形態・KP・本線等区分・競止・備考・曜日ごとの規制時間を設定します。路線が複数ある規制図は「＋路線を追加」で増やします。</div>'
+   +'<div id="sZ" style="display:flex;flex-direction:column;gap:10px">'+rows.map(z=>zrHtml(z)).join('')+'</div>'+(one?'':'<button type="button" class="btn" id="aZ" style="align-self:flex-start">＋規制図を追加</button>')
+   +'<div class="btns">'+(one?'':'<button type="button" class="btn" id="zP">一覧を印刷</button>')+'<button type="button" class="btn p" id="zS">保存</button><button type="button" class="btn" id="zX">閉じる</button></div></div>';
+  dlg.onclick=e=>{const sd=e.target.closest('[data-sgdel]');if(sd){const g=sd.closest('.sg');if(g.parentElement.children.length>1)g.remove();else{g.querySelectorAll('input,select').forEach(i=>{if(i.type==='checkbox')i.checked=false;else i.value=''})}return}
     const sa=e.target.closest('[data-sgadd]');if(sa){sa.closest('.zr').querySelector('.sgs').insertAdjacentHTML('beforeend',sgHtml());return}
     const b=e.target.closest('[data-del]');if(b){const r=b.closest('.zr');r&&r.remove()}};
-  $('#aZ').onclick=()=>$('#sZ').insertAdjacentHTML('beforeend',zrHtml());
-  $('#zX').onclick=()=>dlg.close();
-  $('#zS').onclick=()=>{const zumen=[...$('#sZ').children].map(r=>{const o={no:r.querySelector('[data-k=no]').value.trim(),note:r.querySelector('[data-k=note]').value.trim().slice(0,20)};
-      const segs=[...r.querySelectorAll('.sg')].map(g=>{const q={};g.querySelectorAll('[data-s]').forEach(i=>q[i.dataset.s]=i.value.trim());const w=[...g.querySelectorAll('[data-w]')].map(i=>i.value.trim());if(w.some(Boolean))q.wt=w;return q}).filter(q=>Object.values(q).some(Boolean));
+  if(!one)$('#aZ').onclick=()=>$('#sZ').insertAdjacentHTML('beforeend',zrHtml());
+  if(!one)$('#zP').onclick=()=>printZlist(true);
+  $('#zX').onclick=()=>{if(back)back();else dlg.close()};
+  $('#zS').onclick=()=>{const edited=[...$('#sZ').children].map(r=>{const o={no:r.querySelector('[data-k=no]').value.trim(),kind:r.querySelector('[data-k=kind]').value==='gai'?'gai':'hon',note:''};
+      const segs=[...r.querySelectorAll('.sg')].map(g=>{const q={};g.querySelectorAll('[data-s]').forEach(i=>{if(i.type==='checkbox'){if(i.checked)q[i.dataset.s]=true}else q[i.dataset.s]=i.value.trim()});const w=[...g.querySelectorAll('[data-w]')].map(i=>i.value.trim());if(w.some(Boolean))q.wt=w;return q}).filter(q=>Object.values(q).some(Boolean));
       o.segs=segs;const f=segs[0]||{};['route','dir','side','form','kp'].forEach(k=>o[k]=f[k]||'');return o}).filter(o=>o.no);
-    S.projects[S.pid]=Object.assign({},S.projects[S.pid]||p,{zumen});
-    if(S.db)S.db.collection('projects').doc(S.pid).update({zumen}).catch(e=>toast('保存できません（'+(e.code||'エラー')+'）'));
-    dlg.close();render();toast('保存しました')};
+    let list;if(one){list=all.slice();const idx=only===''?-1:list.findIndex(z=>z.no===only);if(idx<0)list.push(...edited);else list.splice(idx,1,...edited)}else list=edited;
+    const nos=list.map(z=>z.no);if(new Set(nos).size!==nos.length)return toast('同じ番号の規制図があります。番号を確認してください');
+    zLog(all,list);
+    S.projects[S.pid]=Object.assign({},S.projects[S.pid]||p,{zumen:list});
+    if(S.db)S.db.collection('projects').doc(S.pid).update({zumen:list}).catch(e=>toast('保存できません（'+(e.code||'エラー')+'）'));
+    render();toast('保存しました');if(back)back();else dlg.close()};
   if(!dlg.open)dlg.showModal()}
+/* ---------- 規制図一覧（工事ごと。添付Excelの並びに合わせた表） ---------- */
+const Z={kf:'all',q:''},CIR=['①','②','③','④','⑤','⑥','⑦','⑧'];
+function zlRows(p){const q=nmz(Z.q).toLowerCase();return(p.zumen||[]).filter(z=>(Z.kf==='all'||zKind(z)===Z.kf)&&(!q||nmz([z.no,KN[zKind(z)],zsegs(z).map(g=>[g.route,g.dir,g.side,g.kp,g.form,g.cls,g.stop?'競止':''].join(' ')).join(' '),zNoteTxt(z)].join(' ')).toLowerCase().includes(q)))}
+function zlTable(list,edit,fs){const N=Math.max(1,...list.map(z=>zsegs(z).length)),cir=n=>CIR[n]||String(n+1);
+  let h='<table class="'+(edit?'zlt':'ph zlp')+'"'+(fs?' style="font-size:'+fs+'pt"':'')+'><thead><tr><th rowspan="2">規制図番号</th><th rowspan="2">区分</th>'+Array.from({length:N},(_,n)=>'<th colspan="5">'+cir(n)+'</th>').join('')+'<th rowspan="2">備考</th>'+(edit&&!S.ro?'<th rowspan="2"></th>':'')+'</tr><tr>'+Array.from({length:N},()=>'<th>路線</th><th>方向</th><th>左右</th><th>区間</th><th>規制種別</th>').join('')+'</tr></thead><tbody>';
+  list.forEach(z=>{const s=zsegs(z);h+='<tr'+(edit&&!S.ro?' class="zrw" data-zn="'+esc(z.no)+'"':'')+'><td><b>'+esc(z.no)+'</b></td><td>'+KN[zKind(z)]+'</td>';
+    for(let n=0;n<N;n++){const g=s[n];h+=g?'<td>'+esc(g.route||'')+(g.cls?'<span class="zk">'+esc(g.cls)+'</span>':'')+'</td><td>'+esc(g.dir||'')+'</td><td>'+esc(g.side||'')+'</td><td>'+esc(g.kp||'')+'</td><td>'+esc(g.form||'')+(g.stop?'<span class="zk">競止</span>':'')+'</td>':'<td></td><td></td><td></td><td></td><td></td>'}
+    h+='<td>'+esc(s.map((g,m)=>{const t=segNote(z,g,m);return t?(s.length>1?cir(m)+' ':'')+t:''}).filter(Boolean).join('　'))+'</td>'+(edit&&!S.ro?'<td><button type="button" class="btn" data-ze="'+esc(z.no)+'" style="padding:2px 8px;font-size:12px">編集</button></td>':'')+'</tr>'});
+  if(!list.length)h+='<tr><td colspan="'+(3+N*5+(edit&&!S.ro?1:0))+'">該当する規制図がありません</td></tr>';
+  return h+'</tbody></table>'}
+function printZlist(fromSetting){const p=P();if(!p)return;const l=zlRows(p);if(!l.length)return toast('印刷する規制図がありません');
+  let el=$('#prt');if(el)el.remove();el=document.createElement('div');el.id='prt';document.body.appendChild(el);
+  const N=Math.max(1,...l.map(z=>zsegs(z).length)),fs=N<=2?8.5:N===3?7.5:N===4?6.8:5.8,lab=Z.kf==='hon'?'（本線のみ）':Z.kf==='gai'?'（街路のみ）':'';
+  el.innerHTML='<div class="prt-t">規制図一覧　'+esc(p.name)+lab+'　（'+l.length+'件）</div>'+zlTable(l,false,fs);
+  window.onafterprint=()=>{const e=$('#prt');if(e)e.remove()};setTimeout(()=>window.print(),150)}
+function openZlist(){const p=P(),dlg=$('#dlg');if(!p)return;
+  dlg.style.width='min(1280px,97vw)';dlg.onclose=()=>{dlg.style.width=''};
+  dlg.innerHTML='<div class="dl"><h3>規制図一覧（'+esc(p.name)+'）</h3><div class="row" style="align-items:center;flex-wrap:wrap"><span style="flex:0 0 auto;font-size:13px">区分</span>'+[['all','全て'],['hon','本線'],['gai','街路']].map(([v,l])=>'<button type="button" class="chip" data-zk="'+v+'" style="flex:0 0 auto">'+l+'</button>').join('')+'<input id="zQ" placeholder="検索（番号・路線・KP・備考など）" value="'+esc(Z.q)+'" style="flex:1 1 200px"></div>'
+   +'<div id="zT" style="max-height:62dvh;overflow:auto"></div><div id="zN" style="font-size:12px;opacity:.8"></div>'
+   +'<div class="btns">'+(S.ro?'':'<button type="button" class="btn" id="zlA">＋規制図を追加</button>')+'<button type="button" class="btn p" id="zlP">印刷</button><button type="button" class="btn" id="zlX">閉じる</button></div></div>';
+  const draw=()=>{const l=zlRows(p);$('#zT').innerHTML=zlTable(l,true);$('#zN').textContent=l.length+'件'+(S.ro?'':'　行をタップするか「編集」で、規制図の内容を修正できます');dlg.querySelectorAll('[data-zk]').forEach(b=>b.classList.toggle('on',b.dataset.zk===Z.kf))};
+  dlg.onclick=e=>{const k=e.target.closest('[data-zk]');if(k){Z.kf=k.dataset.zk;draw();return}
+    if(e.target.closest('#zlX')){dlg.close();return}if(e.target.closest('#zlP')){printZlist();return}
+    if(S.ro)return;if(e.target.closest('#zlA')){openZumen('',openZlist);return}
+    const b=e.target.closest('[data-ze]')||e.target.closest('tr[data-zn]');if(b)openZumen(b.dataset.ze||b.dataset.zn,openZlist)};
+  dlg.oninput=e=>{if(e.target.id==='zQ'){Z.q=e.target.value;draw()}};
+  draw();if(!dlg.open)dlg.showModal()}
 function newProject(){const n=prompt('工事名を入力してください');if(!n)return;const id='p'+uid();
   const o={name:n.trim(),order:Object.keys(S.projects).length,teams:DEF_TEAMS,rteams:[],members:[],cands:{},zumen:[]};S.projects[id]=o;S.pid=id;fsSet('projects',id,o);render()}
 function deleteProject(){const p=P();if(!p||S.ro)return;
@@ -608,7 +680,10 @@ function cxItem(k,i){if(S.ro)return toast('閲覧のみのアカウントでは�
   const key=S.pid+'_'+k,items=(((S.days[key]||{}).items)||[]),t0=items[i];if(!t0)return;
   const id=t0.id,on=!t0.cx;dayMerge(key,k,its=>{const t=id?its.find(x=>x.id===id):its[i];if(t)t.cx=on;return its});render()}
 /* ---------- 変更履歴（規制の追加・変更・削除など。noday/h_変更日 に1日1件でまとめて保存） ---------- */
-const HOP={add:['追加','#2e7d32'],edit:['変更','#1565c0'],del:['削除','#c0392b'],move:['移動','#8e24aa'],copy:['コピー追加','#2e7d32'],cx:['中止','#e65100'],uncx:['中止解除','#00838f'],imp:['取り込み','#607d8b'],pdel:['工事削除','#c0392b']};
+const HOP={add:['追加','#2e7d32'],edit:['変更','#1565c0'],del:['削除','#c0392b'],move:['移動','#8e24aa'],copy:['コピー追加','#2e7d32'],cx:['中止','#e65100'],uncx:['中止解除','#00838f'],imp:['取り込み','#607d8b'],pdel:['工事削除','#c0392b'],zadd:['規制図追加','#2e7d32'],zdel:['規制図削除','#c0392b'],zedit:['規制図変更','#1565c0']};
+const OPG={add:['add','copy','zadd'],del:['del','zdel','pdel'],edit:['edit','move','cx','uncx','zedit']};
+const hKd=o=>o.kd===undefined?'hon':o.kd;/* 本線／街路の区分がまだ無かった頃の履歴は本線として扱う */
+function hHay(o){return nmz([o.s,o.zn,pn(o.pid)||o.pn,o.by,o.d?hMd(o.d):'',(HOP[o.op]||['変更'])[0],hKd(o).split(',').map(v=>KN[v]||v).join(' '),(o.ch||[]).map(c=>c.f+' '+c.a+' '+c.b).join(' ')].join(' ')).toLowerCase()}
 const cut=v=>{v=String(v||'');return v.length>200?v.slice(0,200)+'…':v};
 function hDesc(p,x,k){const a=autoOf(p,x,k),t=x.team?teamOf(p,x.team).name:'',rt=rteamOf(p,x.rteam);
   return{'班':t,'規制班':rt?rt.name:'','集合時間':x.gt||'','集合場所':x.gp||'','規制図':zlist(x).join('、'),'規制':a.line,'KP':a.kp,
@@ -619,7 +694,7 @@ function hLog(list){if(!list.length)return;try{const now=new Date(),id='h_'+ymd(
   list.forEach((o,n)=>e[uid()+n]=Object.assign({at:now.getTime(),by},o));
   const old=S.noday[id]||{};S.noday[id]={t:'h',e:Object.assign({},old.e,e)};
   if(S.db)S.db.collection('noday').doc(id).set({t:'h',e},{merge:true}).catch(x=>toast('履歴を保存できません（'+(x.code||'エラー')+'）'))}catch(x){console.error(x);toast('履歴を保存できません')}}
-function hEntry(op,pid,date,item,extra){return Object.assign({op,pid,pn:pn(pid),d:date,s:hSum(hDesc(S.projects[pid],item,date))},extra)}
+function hEntry(op,pid,date,item,extra){return Object.assign({op,pid,pn:pn(pid),d:date,s:hSum(hDesc(S.projects[pid],item,date)),kd:kdOf(S.projects[pid],item),zn:zlist(item).join('、')},extra)}
 /* 変更前後の一覧を比べて、追加・削除・中止・内容変更を作る */
 function hDiff(pid,date,before,after){const p=S.projects[pid],out=[],key=(x,i)=>x.id||'#'+i,B=new Map(before.map((x,i)=>[key(x,i),x])),seen=new Set();
   after.forEach((x,i)=>{const k=key(x,i),o=B.get(k);if(!o){out.push(hEntry('add',pid,date,x));return}seen.add(k);
@@ -628,17 +703,21 @@ function hDiff(pid,date,before,after){const p=S.projects[pid],out=[],key=(x,i)=>
     if(ch.length)out.push(hEntry('edit',pid,date,x,{ch}))});
   B.forEach((o,k)=>{if(!seen.has(k))out.push(hEntry('del',pid,date,o))});
   return out}
-const H={pid:'',from:'',to:'',n:100};
+const H={pid:'',from:'',to:'',n:100,q:'',op:'',kd:''};
 const hMd=k=>{const d=new Date(k+'T00:00:00');return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）'};
 function hRows(){let all=[];Object.keys(S.noday).forEach(id=>{if(id.indexOf('h_')===0)Object.entries((S.noday[id]||{}).e||{}).forEach(([key,v])=>all.push(Object.assign({doc:id,key},v)))});
-  return all.filter(o=>{const k=ymd(new Date(o.at));return(!H.pid||o.pid===H.pid)&&(!H.from||k>=H.from)&&(!H.to||k<=H.to)}).sort((a,b)=>b.at-a.at)}
+  const qs=String(H.q||'').normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean).map(nmz);
+  return all.filter(o=>{const k=ymd(new Date(o.at));if(!((!H.pid||o.pid===H.pid)&&(!H.from||k>=H.from)&&(!H.to||k<=H.to)))return false;
+    if(H.op&&!OPG[H.op].includes(o.op))return false;
+    if(H.kd){const ks=hKd(o).split(',');if(H.kd==='both'?!(ks.includes('hon')&&ks.includes('gai')):!ks.includes(H.kd))return false}
+    if(qs.length){const hy=hHay(o);if(!qs.every(t=>hy.includes(t)))return false}return true}).sort((a,b)=>b.at-a.at)}
 const hTime=o=>{const t=new Date(o.at);return(t.getMonth()+1)+'/'+t.getDate()+' '+pad(t.getHours())+':'+pad(t.getMinutes())};
 const hOp=o=>(HOP[o.op]||['変更'])[0]+(o.undo?'（元に戻す）':'');
 function hPrint(){const all=hRows();if(!all.length)return toast('印刷する履歴がありません');
   let el=$('#prt');if(el)el.remove();el=document.createElement('div');el.id='prt';document.body.appendChild(el);
   const range=H.from||H.to?'　変更日：'+(H.from?hMd(H.from):'')+'～'+(H.to?hMd(H.to):''):'';
   el.innerHTML='<div class="prt-t">変更履歴　'+esc(H.pid?pn(H.pid):'全工事')+range+'　（'+all.length+'件）</div><table class="ph"><colgroup><col style="width:11%"><col style="width:9%"><col style="width:14%"><col style="width:13%"><col style="width:43%"><col style="width:10%"></colgroup><thead><tr><th>変更日時</th><th>操作</th><th>工事</th><th>予定日</th><th>予定・変更内容</th><th>変更した人</th></tr></thead><tbody>'
-   +all.map(o=>'<tr><td>'+new Date(o.at).getFullYear()+'/'+hTime(o)+'</td><td>'+hOp(o)+'</td><td>'+esc(pn(o.pid)||o.pn||'')+'</td><td>'+(o.d?(o.from?hMd(o.from)+'\n→ ':'')+hMd(o.d):'')+'</td><td>'+esc(o.s||'')+(o.ch||[]).map(c=>'\n・'+esc(c.f+'：'+(c.a||'（空欄）')+' → '+(c.b||'（空欄）'))).join('')+'</td><td>'+esc(o.by||'')+'</td></tr>').join('')+'</tbody></table>';
+   +all.map(o=>'<tr><td>'+new Date(o.at).getFullYear()+'/'+hTime(o)+'</td><td>'+hOp(o)+(hKd(o)?'\n'+hKd(o).split(',').map(v=>KN[v]||v).join('・'):'')+'</td><td>'+esc(pn(o.pid)||o.pn||'')+'</td><td>'+(o.d?(o.from?hMd(o.from)+'\n→ ':'')+hMd(o.d):'')+'</td><td>'+esc(o.s||'')+(o.ch||[]).map(c=>'\n・'+esc(c.f+'：'+(c.a||'（空欄）')+' → '+(c.b||'（空欄）'))).join('')+'</td><td>'+esc(o.by||'')+'</td></tr>').join('')+'</tbody></table>';
   window.onafterprint=()=>{const e=$('#prt');if(e)e.remove()};setTimeout(()=>window.print(),150)}
 function hDel(list){if(S.ro)return;const by={};list.forEach(o=>(by[o.doc]=by[o.doc]||[]).push(o.key));
   Object.entries(by).forEach(([id,keys])=>{const e=Object.assign({},(S.noday[id]||{}).e),del={};keys.forEach(k=>{delete e[k];if(S.db)del[k]=firebase.firestore.FieldValue.delete()});
@@ -651,19 +730,19 @@ function hRefresh(){const el=$('#hL');if(!el)return;
   let h='',last='';
   all.slice(0,H.n).forEach(o=>{const t=new Date(o.at),day=ymd(t),op=HOP[o.op]||['変更','#999'];
     if(day!==last){h+='<div class="hd">'+hMd(day)+' の変更</div>';last=day}
-    h+='<div class="hi" style="--hc:'+op[1]+'">'+(o.by?'<span class="w">'+esc(o.by)+'</span>':'')+'<time>'+hTime(o)+'</time><span class="tag">'+hOp(o)+'</span><b>'+esc(pn(o.pid)||o.pn||'')+'</b>'
-     +(o.d?'<div class="s">予定日：'+(o.from?hMd(o.from)+' → ':'')+hMd(o.d)+'</div>':'')+'<div>'+esc(o.s||'')+'</div>'
+    h+='<div class="hi" style="--hc:'+op[1]+'">'+(o.by?'<span class="w">'+esc(o.by)+'</span>':'')+'<time>'+hTime(o)+'</time><span class="tag">'+hOp(o)+'</span>'+(hKd(o)?hKd(o).split(',').map(v=>'<span class="tag kd">'+(KN[v]||v)+'</span>').join(''):'')+'<b>'+esc(pn(o.pid)||o.pn||'')+'</b>'
+     +(o.zn&&o.op.charAt(0)!=='z'?'<div class="s">規制図：'+esc(o.zn)+'</div>':'')+(o.d?'<div class="s">予定日：'+(o.from?hMd(o.from)+' → ':'')+hMd(o.d)+'</div>':'')+'<div>'+esc(o.s||'')+'</div>'
      +(o.ch?'<ul>'+o.ch.map(c=>'<li>'+esc(c.f)+'：<del>'+esc(c.a||'（空欄）')+'</del> → <b>'+esc(c.b||'（空欄）')+'</b></li>').join('')+'</ul>':'')+(S.ro?'':'<div style="text-align:right"><button type="button" class="btn d" data-hd="'+esc(o.doc+'|'+o.key)+'" style="padding:2px 10px;font-size:12px">削除</button></div>')+'</div>'});
   el.innerHTML=(h||'<div class="empty">履歴はありません</div>')+(all.length>H.n?'<button type="button" class="btn" id="hMore">さらに表示（残り'+(all.length-H.n)+'件）</button>':'');
   el.onclick=e=>{const b=e.target.closest('[data-hd]');if(!b)return;const o=all.find(x=>x.doc+'|'+x.key===b.dataset.hd);
     if(o&&confirm(hTime(o)+' の「'+hOp(o)+'」の履歴を削除しますか？\n（カレンダーの予定は変わりません）'))hDel([o])};
   const da=$('#hDa');if(da){da.disabled=!all.length;da.textContent='表示条件の履歴を一括削除（'+all.length+'件）'}
   const m=$('#hMore');if(m)m.onclick=()=>{H.n+=100;hRefresh()}}
-function openHist(){const dlg=$('#dlg'),ps=Object.entries(S.projects).sort((a,b)=>(a[1].order||0)-(b[1].order||0));H.pid=H.from=H.to='';H.n=100;
-  dlg.innerHTML='<div class="dl"><h3>変更履歴</h3><label>工事<select id="hP"><option value="">全工事</option>'+ps.map(([id,p])=>'<option value="'+esc(id)+'">'+esc(p.name)+'</option>').join('')+'</select></label><div class="row"><label>変更日（から）<input type="date" id="hF"></label><label>変更日（まで）<input type="date" id="hT"></label></div><div id="hL" style="display:flex;flex-direction:column;gap:6px"></div>'+(S.ro?'':'<button type="button" class="btn d" id="hDa" style="align-self:flex-start"></button>')+'<div class="btns"><button type="button" class="btn p" id="hPr">印刷</button><button type="button" class="btn" id="hX">閉じる</button></div></div>';
+function openHist(){const dlg=$('#dlg'),ps=Object.entries(S.projects).sort((a,b)=>(a[1].order||0)-(b[1].order||0));H.pid=H.from=H.to='';H.q=H.op=H.kd='';H.n=100;
+  dlg.innerHTML='<div class="dl"><h3>変更履歴</h3><label>工事<select id="hP"><option value="">全工事</option>'+ps.map(([id,p])=>'<option value="'+esc(id)+'">'+esc(p.name)+'</option>').join('')+'</select></label><div class="row"><label>変更日（から）<input type="date" id="hF"></label><label>変更日（まで）<input type="date" id="hT"></label></div><input id="hQ" placeholder="検索（規制図番号・路線・KP・作業内容・変更した人など）"><div class="row"><label>操作<select id="hO"><option value="">すべて</option><option value="add">追加</option><option value="del">削除</option><option value="edit">変更（移動・中止を含む）</option></select></label><label>区分<select id="hK"><option value="">すべて</option><option value="hon">本線</option><option value="gai">街路</option><option value="both">本線・街路の両方を含む</option></select></label></div><div id="hL" style="display:flex;flex-direction:column;gap:6px"></div>'+(S.ro?'':'<button type="button" class="btn d" id="hDa" style="align-self:flex-start"></button>')+'<div class="btns"><button type="button" class="btn p" id="hPr">印刷</button><button type="button" class="btn" id="hX">閉じる</button></div></div>';
   dlg.onclick=null;$('#hP').onchange=e=>{H.pid=e.target.value;H.n=100;hRefresh()};$('#hX').onclick=()=>dlg.close();$('#hPr').onclick=hPrint;
   if(!S.ro)$('#hDa').onclick=()=>{const l=hRows();if(l.length&&confirm((H.pid?pn(H.pid):'全工事')+(H.from||H.to?'（指定した期間）':'（全期間）')+'の履歴 '+l.length+'件を削除しますか？\n元に戻せません。カレンダーの予定は変わりません。'))hDel(l)};
-  $('#hF').onchange=e=>{H.from=e.target.value;H.n=100;hRefresh()};$('#hT').onchange=e=>{H.to=e.target.value;H.n=100;hRefresh()};
+  $('#hF').onchange=e=>{H.from=e.target.value;H.n=100;hRefresh()};$('#hQ').oninput=e=>{H.q=e.target.value;H.n=100;hRefresh()};$('#hO').onchange=e=>{H.op=e.target.value;H.n=100;hRefresh()};$('#hK').onchange=e=>{H.kd=e.target.value;H.n=100;hRefresh()};$('#hT').onchange=e=>{H.to=e.target.value;H.n=100;hRefresh()};
   hRefresh();if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 /* ---------- 週表示：コピー・移動・貼り付け ---------- */
 const DR={a:false,src:null,end:0,vx:0,vy:0};
@@ -688,11 +767,11 @@ function copyItem(d,i){const it=((S.days[S.pid+'_'+d]||{}).items||[])[i];if(!it)
   S.clip={pid:S.pid,item:JSON.parse(JSON.stringify(it))};render();toast('コピーしました。貼り付けたい日の「貼付」を押すか、PCではカーソルを置いてCtrl+Vです')}
 function delHover(){const h=S.hov;if(!h||h.i==null||S.ro)return;const key=S.pid+'_'+h.d,items=((S.days[key]||{}).items)||[],it=items[h.i];if(!it){S.hov={d:h.d,i:null};return}
   const prev=snap([key]),oid=it.id;dayMerge(key,h.d,its=>its.filter((x,n)=>oid?x.id!==oid:n!==h.i));S.undoOp=prev;S.hov={d:h.d,i:null};render();toast('削除しました（Ctrl+Zで元に戻せます）')}
-function pasteTo(d){if(!S.clip||S.ro)return;const k=S.pid+'_'+d,prev=snap([k]),ni=JSON.parse(JSON.stringify(S.clip.item));ni.id=uid();ni.cx=false;delete ni.ord;
+function pasteTo(d){if(!S.clip||S.ro)return;const k=S.pid+'_'+d,prev=snap([k]),ni=JSON.parse(JSON.stringify(S.clip.item));ni.id=uid();ni.cx=false;delete ni.ord;delete ni.rcs;
   if(S.clip.pid!==S.pid){ni.team=((P().teams||[])[0]||{}).id;ni.rteam=''}
   setDay(k,d,[...((S.days[k]||{}).items||[]),ni]);hLog([hEntry('copy',S.pid,d,ni)]);S.undoOp=prev;render()}
 function moveItem(sd,i,dd,copy){const sk=S.pid+'_'+sd,dk=S.pid+'_'+dd,it=((S.days[sk]||{}).items||[])[i];if(!it)return;
-  const prev=snap(sk===dk?[sk]:[sk,dk]),ni=JSON.parse(JSON.stringify(it));if(copy){ni.id=uid();ni.cx=false}if(copy||sd!==dd)delete ni.ord;
+  const prev=snap(sk===dk?[sk]:[sk,dk]),ni=JSON.parse(JSON.stringify(it));if(copy){ni.id=uid();ni.cx=false}if(copy||sd!==dd){delete ni.ord;delete ni.rcs}
   if(!copy)setDay(sk,sd,S.days[sk].items.filter((_,n)=>n!==i));
   setDay(dk,dd,[...((S.days[dk]||{}).items||[]),ni]);hLog([hEntry(copy?'copy':'move',S.pid,dd,ni,!copy&&sd!==dd?{from:sd}:{})]);S.undoOp=prev;render();toast(copy?'コピーしました':'移動しました')}
 function dragDown(e){if(S.md||S.merge||S.ro||(e.pointerType==='mouse'&&e.button!==0))return;const b=e.target.closest('.it');if(!b)return;
@@ -731,21 +810,21 @@ function dragUp(e){clearTimeout(DR.t);if(!DR.src)return;
     return}
   DR.src=null}
 function init(){
-  $('#grid').onclick=e=>{const b=e.target.closest('.c');if(!b)return;if(S.md==='s')return sdSet(b.dataset.d);if(S.md==='r')return rcsSet(b.dataset.d);if(S.md==='c'){S.sel=b.dataset.d;const d=new Date(S.sel+'T00:00:00');S.y=d.getFullYear();S.m=d.getMonth();return cxDay(S.sel)}if(S.md)return toggleNd(b.dataset.d);S.sel=b.dataset.d;const d=new Date(S.sel+'T00:00:00');S.y=d.getFullYear();S.m=d.getMonth();render()};
-  $('#day').onclick=e=>{if(Date.now()-DR.end<350)return;const zx=e.target.closest('[data-zx]');if(zx)return zxToggle(zx);const yb=e.target.closest('[data-ys]');if(yb)return openYsDay(yb.dataset.ys);const sb=e.target.closest('[data-sdv]');if(sb)return openSdDay(sb.dataset.sdv);const b=e.target.closest('.it');if(b){if(S.md==='c')return cxItem(S.sel,+b.dataset.i);useP(b);return openEdit(+b.dataset.i)};if(e.target.id==='bAdd')openEdit(-1)};
+  $('#grid').onclick=e=>{const b=e.target.closest('.c');if(!b)return;if(S.md==='s')return sdSet(b.dataset.d);if(S.md==='c'){S.sel=b.dataset.d;const d=new Date(S.sel+'T00:00:00');S.y=d.getFullYear();S.m=d.getMonth();return cxDay(S.sel)}if(S.md&&S.md!=='r')return toggleNd(b.dataset.d);S.sel=b.dataset.d;const d=new Date(S.sel+'T00:00:00');S.y=d.getFullYear();S.m=d.getMonth();render()};
+  $('#day').onclick=e=>{if(Date.now()-DR.end<350)return;const zx=e.target.closest('[data-zx]');if(zx)return zxToggle(zx);const yb=e.target.closest('[data-ys]');if(yb)return openYsDay(yb.dataset.ys);const sb=e.target.closest('[data-sdv]');if(sb)return openSdDay(sb.dataset.sdv);const b=e.target.closest('.it');if(b){if(S.md==='c')return cxItem(S.sel,+b.dataset.i);if(S.md==='r')return rcsItem(S.sel,+b.dataset.i);useP(b);return openEdit(+b.dataset.i)};if(e.target.id==='bAdd')openEdit(-1)};
   $('#wk').onclick=e=>{if(Date.now()-DR.end<350)return;
     const zx=e.target.closest('[data-zx]');if(zx)return zxToggle(zx);
     const yb=e.target.closest('[data-ys]');if(yb)return openYsDay(yb.dataset.ys);
     const sb=e.target.closest('[data-sdv]');if(sb)return openSdDay(sb.dataset.sdv);
     if(S.md){const it=e.target.closest('.it'),w=e.target.closest('.wd');
       if(S.md==='s'){if(w&&!e.target.closest('.wa,.wp'))sdSet(w.dataset.d);return}
-      if(S.md==='r'){if(w&&!e.target.closest('.wa,.wp'))rcsSet(w.dataset.d);return}
+      if(S.md==='r'){if(it)rcsItem(it.dataset.d,+it.dataset.i);else if(w&&!e.target.closest('.wa,.wp')){S.sel=w.dataset.d;document.querySelectorAll('.wd.sel').forEach(n=>n.classList.remove('sel'));w.classList.add('sel')}return}
       if(S.md==='c'){if(it)cxItem(it.dataset.d,+it.dataset.i);else if(w&&!e.target.closest('.wa,.wp'))cxDay(w.dataset.d);return}
       if(w)toggleNd(w.dataset.d);return}
     const b=e.target.closest('.it,.wa,.wp');if(!b){const w=e.target.closest('.wd');if(w){S.sel=w.dataset.d;document.querySelectorAll('.wd.sel').forEach(n=>n.classList.remove('sel'));w.classList.add('sel')}return}
     if(b.classList.contains('wp'))return pasteTo(b.dataset.d);
     S.sel=b.dataset.d;useP(b);b.classList.contains('wa')?openEdit(-1):openEdit(+b.dataset.i)};
-  $('#bNd').onclick=()=>{S.md=S.md==='nd'?'':'nd';render()};$('#bZs').onclick=()=>{S.md=S.md==='z'?'':'z';render()};$('#bCx').onclick=()=>{S.md=S.md==='c'?'':'c';render()};$('#bYs').onclick=openYs;$('#bRc').onclick=()=>{S.md=S.md==='r'?'':'r';render()};$('#bMg').onclick=openMg;$('#bZm').onclick=openZumen;$('#bPr').onclick=openPrint;$('#bHs').onclick=openHist;$('#mgs').onclick=openMg;$('#bSd').onclick=()=>{if(S.md==='s'){S.md='';render()}else openSd()};$('#sds').onclick=openSd;
+  $('#bNd').onclick=()=>{S.md=S.md==='nd'?'':'nd';render()};$('#bZs').onclick=()=>{S.md=S.md==='z'?'':'z';render()};$('#bCx').onclick=()=>{S.md=S.md==='c'?'':'c';render()};$('#bYs').onclick=openYs;$('#bRc').onclick=()=>{S.md=S.md==='r'?'':'r';render()};$('#bMg').onclick=openMg;$('#bZm').onclick=()=>openZumen();$('#bZl').onclick=openZlist;$('#bXa').onclick=()=>{S.xa=S.xa?0:1;render()};$('#kfs').onclick=e=>{const b=e.target.closest('[data-kf]');if(!b)return;S.kf=b.dataset.kf;try{localStorage.setItem('kc_kf',S.kf)}catch(x){}render()};$('#bPr').onclick=openPrint;$('#bHs').onclick=openHist;$('#mgs').onclick=openMg;$('#bSd').onclick=()=>{if(S.md==='s'){S.md='';render()}else openSd()};$('#sds').onclick=openSd;
   $('#cxs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t,p=P();if(!t)S.cxSel=[];else{S.cxSel=S.cxSel.includes(t)?S.cxSel.filter(x=>x!==t):[...S.cxSel,t];if(p&&S.cxSel.length>=(p.teams||[]).length)S.cxSel=[]}render()};
   $('#bar').onclick=e=>{const id=e.target.id;if(id==='bClr'){S.clip=null;render()}else if(id==='bUn')undoOp()};
   $('#wk').addEventListener('mouseover',e=>{const w=e.target.closest('.wd'),c=e.target.closest('.it');S.hov=w?{d:w.dataset.d,i:c?+c.dataset.i:null}:null});
