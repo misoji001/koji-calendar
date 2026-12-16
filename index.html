@@ -118,7 +118,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 </style></head><body>
 <div id="login"><div class="box"><h2>工事カレンダー</h2><p>許可されたGoogleアカウントでログインしてください。</p><button class="btn p" id="bLogin" type="button">Googleでログイン</button><div id="lm" style="margin-top:12px;color:#c0392b;font-size:13px"></div></div></div>
 <header><select id="sP"></select><button class="ib" id="bPv" type="button">‹</button><span class="t" id="tt"></span><button class="ib" id="bNx" type="button">›</button><button class="ib" id="bTd" type="button" style="font-size:13px">今日</button><button class="ib" id="bSt" type="button">⚙</button></header>
-<div id="tb"><button class="btn" id="bVw" type="button"></button><button class="btn" id="bNd" type="button" hidden>ノー工事デー入力</button><button class="btn" id="bZs" type="button" hidden>0時抑制入力</button><button class="btn" id="bCx" type="button" hidden>中止入力</button><button class="btn" id="bRc" type="button" hidden>RCS入力</button><button class="btn" id="bSd" type="button" hidden>左右入力</button><span id="sds"></span><button class="btn" id="bZm" type="button" hidden>規制図設定</button><button class="btn" id="bYs" type="button" hidden>抑制情報</button><button class="btn" id="bZl" type="button">規制図一覧</button><button class="btn" id="bXa" type="button">全展開</button><span id="kfs"></span><button class="btn" id="bPr" type="button">印刷</button><button class="btn" id="bHs" type="button">変更履歴</button><button class="btn" id="bMg" type="button">合体表示</button><span id="mgs"></span><span id="cxs"></span><span id="ndh"></span></div>
+<div id="tb"><button class="btn" id="bVw" type="button"></button><button class="btn" id="bMd" type="button" hidden>入力モード</button><button class="btn" id="bNd" type="button" hidden>ノー工事デー入力</button><button class="btn" id="bZs" type="button" hidden>0時抑制入力</button><button class="btn" id="bCx" type="button" hidden>中止入力</button><button class="btn" id="bRc" type="button" hidden>RCS入力</button><button class="btn" id="bSd" type="button" hidden>左右入力</button><span id="sds"></span><button class="btn" id="bZm" type="button" hidden>規制図設定</button><button class="btn" id="bYs" type="button" hidden>抑制情報</button><button class="btn" id="bZl" type="button">規制図一覧</button><button class="btn" id="bXa" type="button">全展開</button><span id="kfs"></span><button class="btn" id="bPr" type="button">印刷</button><button class="btn" id="bHs" type="button">変更履歴</button><button class="btn" id="bMg" type="button">合体表示</button><span id="mgs"></span><span id="cxs"></span><span id="ndh"></span></div>
 <main><section id="cal"><div class="dow"><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span style="color:var(--sat)">土</span><span style="color:var(--sun)">日</span></div><div id="grid"></div></section>
 <section id="day"></section><section id="wk"></section></main>
 <dialog id="dlg"></dialog><input type="file" id="fi" accept=".json,application/json" hidden><div id="toast"></div>
@@ -421,7 +421,9 @@ function render(){
     h+='<button type="button" class="c'+(d.getMonth()!==S.m?' o':'')+(d.getDay()===0?' su':d.getDay()===6?' sa':'')+(k===S.sel?' sel':'')+(k===today?' td':'')+(isNd(k)?' nd':'')+(isZs(k)?' zs':'')+(vi.length&&vi.every(o=>o.x.cx)?' cx':'')+'" data-d="'+k+'"><span class="n">'+d.getDate()+'</span>'+marksSm(marksAt(k,MK))+'<span class="dots">'+dots.join('')+'</span>'+(SDI&&SDI[k]?'<span class="sdm">'+esc(SDI[k])+'</span>':'')+'</button>'}
   $('#grid').innerHTML=h;document.documentElement.style.setProperty('--nd',((S.settings.noday||{}).color)||'#fff176');document.documentElement.style.setProperty('--zc',((S.settings.noday||{}).zcolor)||'#90caf9');document.documentElement.style.setProperty('--cx',((S.settings.noday||{}).cxcolor)||'#e53935');$('#bNd').classList.toggle('p',S.md==='nd');$('#bZs').classList.toggle('p',S.md==='z');$('#ndh').textContent=S.md==='nd'?'日付をタップすると、ノー工事デーのオン・オフを切り替えます（全工事共通）':S.md==='z'?'日付をタップすると、0時抑制のオン・オフを切り替えます（全工事共通）':S.md==='c'?'日付の枠をタップ＝選んだ班の規制をその日まとめて中止／解除。規制をタップ＝1件ずつ切り替え':S.md==='s'&&S.sd?'日付をタップすると、「'+[S.sd.route,S.sd.dir].filter(Boolean).join(' ')+'」の左右「'+S.sd.side+'」を設定／解除します（もう一度タップで解除）':S.md==='r'?'規制（予定）をタップすると、その予定のRCS済みをオン・オフします。予定の内容を変更すると自動で外れます':'';
   $('#bCx').classList.toggle('p',S.md==='c');$('#bSd').classList.toggle('p',S.md==='s');$('#bRc').classList.toggle('p',S.md==='r');$('#bMg').classList.toggle('p',!!S.merge);$('#bXa').classList.toggle('p',!!S.xa);$('#bXa').textContent=S.xa?'全て閉じる':'全展開';$('#bZl').hidden=!!S.merge;$('#kfs').innerHTML='<i>表示</i>'+[['all','全て'],['hon','本線'],['gai','街路']].map(([v,l])=>'<button type="button" class="chip'+(S.kf===v?' on':'')+'" data-kf="'+v+'">'+l+'</button>').join('');
-  ['bNd','bZs','bCx','bSd','bYs','bRc','bZm'].forEach(id=>{$('#'+id).hidden=S.ro||!!S.merge});
+  if(S.md)S.mdOpen=0;const MDN={nd:'ノー工事デー入力',z:'0時抑制入力',c:'中止入力',r:'RCS入力',s:'左右入力'};
+  ['bYs','bZm'].forEach(id=>{$('#'+id).hidden=S.ro||!!S.merge});['bNd','bZs','bCx','bSd','bRc'].forEach(id=>{$('#'+id).hidden=S.ro||!!S.merge||!S.mdOpen});
+  $('#bMd').hidden=S.ro||!!S.merge;$('#bMd').classList.toggle('p',!!S.md);$('#bMd').textContent=S.md?'入力モード：'+MDN[S.md]+'（タップで解除）':'入力モード '+(S.mdOpen?'▴':'▾');
   $('#mgs').innerHTML=S.merge?'<button type="button" class="chip on">合体表示中（'+S.merge.length+'工事）</button>':'';
   $('#sds').innerHTML=S.md==='s'&&S.sd?'<button type="button" class="chip on">'+esc([S.sd.route,S.sd.dir].filter(Boolean).join(' ')+'　'+S.sd.side)+'</button>':'';
   $('#cxs').innerHTML=S.md==='c'&&p?'<button type="button" class="chip'+(S.cxSel.length?'':' on')+'" data-t="">全班</button>'+(p.teams||[]).map(t=>{const on=S.cxSel.includes(t.id);return '<button type="button" class="chip'+(on?' on':'')+'" data-t="'+esc(t.id)+'" style="border-color:'+esc(t.color)+(on?';background:'+esc(t.color):'')+'">'+esc(t.name)+'</button>'}).join(''):'';document.body.dataset.v=S.view;$('#bVw').textContent=S.view==='week'?'月表示':'週表示';renderDay();renderWeek();updBar();hRefresh();
@@ -534,6 +536,7 @@ function openEdit(i){
     const zcg=groups.map(g=>({nos:[...new Set(g.nos.filter(no=>z.includes(no)))],t:g.t,h:g.h})).filter(g=>g.nos.length&&String(g.t||'').trim());if(zcg.length)n.zcg=zcg;
     const zmo={};zs.forEach((v,j)=>{const t=String(zm[j]||'').trim();if(v&&t)zmo[v]=t});if(Object.keys(zmo).length)n.zmemo=zmo;
     if(i>=0&&it.rcs&&it.rcs===rcsSig(p,it,S.sel)&&rcsSig(p,n,S.sel)===it.rcs)n.rcs=it.rcs;
+    {const old=i>=0?ysConf(it,S.sel):[],add=ysConf(n,S.sel).filter(x=>!old.includes(x));if(add.length){alert('この時間には抑制があります。\n'+add.join('\n')+'\n\n規制時間を変えるか、規制図を外してください。');return}}
     const oid=i>=0?(day.items[i]||{}).id:null;
     if(Number.isFinite(it.ord))n.ord=it.ord;
     dayMerge(key,S.sel,items=>{let k=oid?items.findIndex(x=>x.id===oid):(i>=0&&i<items.length?i:-1);k>=0?items[k]=n:items.push(n);return items});
@@ -767,10 +770,23 @@ function copyItem(d,i){const it=((S.days[S.pid+'_'+d]||{}).items||[])[i];if(!it)
   S.clip={pid:S.pid,item:JSON.parse(JSON.stringify(it))};render();toast('コピーしました。貼り付けたい日の「貼付」を押すか、PCではカーソルを置いてCtrl+Vです')}
 function delHover(){const h=S.hov;if(!h||h.i==null||S.ro)return;const key=S.pid+'_'+h.d,items=((S.days[key]||{}).items)||[],it=items[h.i];if(!it){S.hov={d:h.d,i:null};return}
   const prev=snap([key]),oid=it.id;dayMerge(key,h.d,its=>its.filter((x,n)=>oid?x.id!==oid:n!==h.i));S.undoOp=prev;S.hov={d:h.d,i:null};render();toast('削除しました（Ctrl+Zで元に戻せます）')}
+/* 抑制・左右でこの日に入れられない規制図があるか調べる（予定入力画面で選べないのと同じ条件） */
+function ysConf(item,date){const p=P();if(!p)return[];const ysD=ysNear(ysAll(),date),a=autoOf(p,item,date),out=[];
+  /* 予定で規制時間を手で書き換えている場合は、その時間（a.items[].time）で抑制と重なるか判定する */
+  zlist(item).forEach(no=>{const z=zOfNo(p,no);if(!z)return;const tm=a.items.filter(i=>i.no===no).map(i=>i.time);
+    zsegs(z).forEach((g,m)=>{const t=tm[m]||segTime(z,g,date),hit=ysD.filter(r=>ysRouteOk(r,g)&&ysOverlap(r,g.kp)&&ysTimeHit(r,t,date));
+      if(hit.length)out.push(no+(t?'（'+fmtTime(t)+'）':'')+'：抑制（'+[...new Set(hit.map(r=>r.c||'抑制'))].join('／')+'）')})});
+  return[...new Set(out)]}
+function placeBlock(item,date){const p=P();if(!p)return'';const sdD=sdOn(date),out=ysConf(item,date);
+  zlist(item).forEach(no=>{const z=zOfNo(p,no);if(!z)return;const sh=sdBlock(sdD,z)?sdD.filter(r=>!r.adj):[];
+    if(sh.length)out.push(no+'：左右（この日は'+[...new Set(sh.map(r=>r.side))].join('／')+'のみ）')});
+  return out.join('、')}
 function pasteTo(d){if(!S.clip||S.ro)return;const k=S.pid+'_'+d,prev=snap([k]),ni=JSON.parse(JSON.stringify(S.clip.item));ni.id=uid();ni.cx=false;delete ni.ord;delete ni.rcs;
+  {const b=placeBlock(ni,d);if(b)return toast('貼り付けできません　'+b)}
   if(S.clip.pid!==S.pid){ni.team=((P().teams||[])[0]||{}).id;ni.rteam=''}
   setDay(k,d,[...((S.days[k]||{}).items||[]),ni]);hLog([hEntry('copy',S.pid,d,ni)]);S.undoOp=prev;render()}
 function moveItem(sd,i,dd,copy){const sk=S.pid+'_'+sd,dk=S.pid+'_'+dd,it=((S.days[sk]||{}).items||[])[i];if(!it)return;
+  if(copy||sd!==dd){const b=placeBlock(it,dd);if(b)return toast((copy?'コピー':'移動')+'できません　'+b)}
   const prev=snap(sk===dk?[sk]:[sk,dk]),ni=JSON.parse(JSON.stringify(it));if(copy){ni.id=uid();ni.cx=false}if(copy||sd!==dd){delete ni.ord;delete ni.rcs}
   if(!copy)setDay(sk,sd,S.days[sk].items.filter((_,n)=>n!==i));
   setDay(dk,dd,[...((S.days[dk]||{}).items||[]),ni]);hLog([hEntry(copy?'copy':'move',S.pid,dd,ni,!copy&&sd!==dd?{from:sd}:{})]);S.undoOp=prev;render();toast(copy?'コピーしました':'移動しました')}
@@ -824,7 +840,7 @@ function init(){
     const b=e.target.closest('.it,.wa,.wp');if(!b){const w=e.target.closest('.wd');if(w){S.sel=w.dataset.d;document.querySelectorAll('.wd.sel').forEach(n=>n.classList.remove('sel'));w.classList.add('sel')}return}
     if(b.classList.contains('wp'))return pasteTo(b.dataset.d);
     S.sel=b.dataset.d;useP(b);b.classList.contains('wa')?openEdit(-1):openEdit(+b.dataset.i)};
-  $('#bNd').onclick=()=>{S.md=S.md==='nd'?'':'nd';render()};$('#bZs').onclick=()=>{S.md=S.md==='z'?'':'z';render()};$('#bCx').onclick=()=>{S.md=S.md==='c'?'':'c';render()};$('#bYs').onclick=openYs;$('#bRc').onclick=()=>{S.md=S.md==='r'?'':'r';render()};$('#bMg').onclick=openMg;$('#bZm').onclick=()=>openZumen();$('#bZl').onclick=openZlist;$('#bXa').onclick=()=>{S.xa=S.xa?0:1;render()};$('#kfs').onclick=e=>{const b=e.target.closest('[data-kf]');if(!b)return;S.kf=b.dataset.kf;try{localStorage.setItem('kc_kf',S.kf)}catch(x){}render()};$('#bPr').onclick=openPrint;$('#bHs').onclick=openHist;$('#mgs').onclick=openMg;$('#bSd').onclick=()=>{if(S.md==='s'){S.md='';render()}else openSd()};$('#sds').onclick=openSd;
+  $('#bMd').onclick=()=>{if(S.md){S.md='';S.mdOpen=0}else S.mdOpen=S.mdOpen?0:1;render()};$('#bNd').onclick=()=>{S.md=S.md==='nd'?'':'nd';render()};$('#bZs').onclick=()=>{S.md=S.md==='z'?'':'z';render()};$('#bCx').onclick=()=>{S.md=S.md==='c'?'':'c';render()};$('#bYs').onclick=openYs;$('#bRc').onclick=()=>{S.md=S.md==='r'?'':'r';render()};$('#bMg').onclick=openMg;$('#bZm').onclick=()=>openZumen();$('#bZl').onclick=openZlist;$('#bXa').onclick=()=>{S.xa=S.xa?0:1;render()};$('#kfs').onclick=e=>{const b=e.target.closest('[data-kf]');if(!b)return;S.kf=b.dataset.kf;try{localStorage.setItem('kc_kf',S.kf)}catch(x){}render()};$('#bPr').onclick=openPrint;$('#bHs').onclick=openHist;$('#mgs').onclick=openMg;$('#bSd').onclick=()=>{if(S.md==='s'){S.md='';render()}else openSd()};$('#sds').onclick=openSd;
   $('#cxs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t,p=P();if(!t)S.cxSel=[];else{S.cxSel=S.cxSel.includes(t)?S.cxSel.filter(x=>x!==t):[...S.cxSel,t];if(p&&S.cxSel.length>=(p.teams||[]).length)S.cxSel=[]}render()};
   $('#bar').onclick=e=>{const id=e.target.id;if(id==='bClr'){S.clip=null;render()}else if(id==='bUn')undoOp()};
   $('#wk').addEventListener('mouseover',e=>{const w=e.target.closest('.wd'),c=e.target.closest('.it');S.hov=w?{d:w.dataset.d,i:c?+c.dataset.i:null}:null});
