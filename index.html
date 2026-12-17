@@ -140,10 +140,25 @@ function fsDel(col,id){if(!S.db)return;return S.db.collection(col).doc(id).delet
 const KN={hon:'本線',gai:'街路'};
 function zOfNo(p,no){return((p&&p.zumen)||[]).find(q=>q.no&&q.no===no)}
 function zKind(z){return z&&z.kind==='gai'?'gai':'hon'}
+/* ---- 省略表示の内容（工事ごと p.abv）／予定の色（工事ごと p.cm・p.rcol） ---- */
+const ABK=[['route','路線名'],['dir','方向'],['side','左右'],['form','規制形態'],['cls','本線等区分・競止'],['kp','KP'],['time','規制時間']];
+function abSum(p,no,its){const c=(p&&p.abv)||{};if(!ABK.some(([k])=>c[k]))return[];const z=zOfNo(p,no);if(!z)return[];
+  return zsegs(z).map((g,m)=>({g,m})).slice(0,c.first?1:undefined).map(({g,m})=>{const it=its&&its[m],
+    a=[c.route?g.route:'',c.dir?g.dir:'',c.side?g.side:'',c.form?g.form:''].filter(Boolean).join(' '),
+    b=c.cls?(g.cls?'［'+g.cls+'］':'')+(g.stop?'［競止］':''):'',
+    kp=c.kp&&g.kp?'KP '+g.kp:'',tm=c.time?fmtTime(it?it.time:segTime(z,g,null)):'';
+    return[a+b,kp,tm].filter(Boolean).join('　')}).filter(Boolean)}
+function segMemoLines(p,no,its,fm){const z=zOfNo(p,no);if(!z||!its||!its.length)return null;const sg=zsegs(z),out=[];
+  its.forEach((q,m)=>{const t=fm(q);if(t)out.push(t);const nt=segNote(z,sg[m]||{},m);if(nt)out.push('　メモ：'+nt)});return out}
+const RCP=['#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa','#00acc1','#f4511e','#6d4c41','#3949ab','#7cb342','#d81b60','#00897b'];
+function rsKey(g){return nmz(g.route)+'|'+nmz(g.side)}
+function rsKeys(p){const m=new Map();((p&&p.zumen)||[]).forEach(z=>zsegs(z).forEach(g=>{if(!g.route&&!g.side)return;const k=rsKey(g);if(!m.has(k))m.set(k,[g.route||'',g.side||''].filter(Boolean).join(' '))}));return[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0],'ja'))}
+function rsColor(p,key){const c=(p.rcol||{})[key];if(c)return c;const i=rsKeys(p).map(e=>e[0]).indexOf(key);return RCP[(i<0?0:i)%RCP.length]}
+function itemColor(p,x){const t=teamOf(p,x.team).color;if(!p||p.cm!=='route')return t;const no=zlist(x)[0],z=no&&zOfNo(p,no);if(!z)return t;const g=zsegs(z)[0];if(!g||(!g.route&&!g.side))return t;return rsColor(p,rsKey(g))}
 function segNote(z,g,m){return typeof g.note==='string'?g.note:(m===0?(z.note||''):'')}
 function zNoteTxt(z){const s=zsegs(z),ns=s.map((g,m)=>segNote(z,g,m));if(!ns.some(Boolean))return'';return s.length>1?ns.map((n,m)=>n?(s[m].route?s[m].route+'：':'')+n:'').filter(Boolean).join('／'):ns[0]}
 const noteOf=(p,no)=>{const z=zOfNo(p,no);return z?zNoteTxt(z):''};
-function kdOf(p,x){return[...new Set(zlist(x).map(no=>zKind(zOfNo(p,no))))].join(',')}
+function kdOf(p,x){if(!zlist(x).length&&(x.mk==='hon'||x.mk==='gai'))return x.mk;return[...new Set(zlist(x).map(no=>zKind(zOfNo(p,no))))].join(',')}
 /* ---- RCS（規制予定ごと。内容が変わると署名が合わなくなり自動で外れる） ---- */
 function hash(t){let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return(h>>>0).toString(36)+t.length.toString(36)}
 function rcsSig(p,x,k){const a=autoOf(p,x,k);return hash(JSON.stringify([k,x.team||'',x.rteam||'',x.gt||'',x.gp||'',zlist(x),a.items.map(i=>[i.no,i.line,i.kp,i.time]),a.line,a.kp,a.time,x.place||'',x.content||'',[...(x.members||[])].sort(),zcgOf(x).map(q=>[q.nos,q.t]),!!x.cx]))}
@@ -324,7 +339,7 @@ function viewItems(k){const pids=S.merge||[S.pid],ps=Object.entries(S.projects).
   return kfItems(out.sort((a,b)=>ps.indexOf(a.pid)-ps.indexOf(b.pid)||ordOf(a.x)-ordOf(b.x)||(a.p.teams||[]).findIndex(t=>t.id===a.x.team)-(b.p.teams||[]).findIndex(t=>t.id===b.x.team)||fmtTime(autoOf(a.p,a.x,k).time).localeCompare(fmtTime(autoOf(b.p,b.x,k).time))),k)}
 /* 本線／街路の表示切り替え（S.pkf＝印刷中の指定、S.kf＝画面の指定）。元データは変えず、表示用の写しだけ絞り込む */
 function kfItems(arr,k){const f=S.pkf||S.kf;if(!f||f==='all')return arr;
-  return arr.filter(o=>{const nos=zlist(o.x);return!nos.length||nos.some(no=>zKind(zOfNo(o.p,no))===f)}).map(o=>{const x=o.x,nos=zlist(x),keep=nos.map(no=>zKind(zOfNo(o.p,no))===f);if(keep.every(Boolean))return o;
+  return arr.filter(o=>{const nos=zlist(o.x);return nos.length?nos.some(no=>zKind(zOfNo(o.p,no))===f):(!o.x.mk||o.x.mk===f)}).map(o=>{const x=o.x,nos=zlist(x),keep=nos.map(no=>zKind(zOfNo(o.p,no))===f);if(keep.every(Boolean))return o;
     const flt=a=>Array.isArray(a)?a.filter((_,n)=>keep[n]):a,x2=Object.assign({},x,{zumens:nos.filter((_,n)=>keep[n]),_rc:rcsOn(o.p,x,k)});
     if(Array.isArray(x.zsts))x2.zsts=flt(x.zsts);if(Array.isArray(x.zts))x2.zts=flt(x.zts);x2.zumen=x2.zumens[0]||'';return Object.assign({},o,{x:x2})})}
 const ordOf=x=>Number.isFinite(x.ord)?x.ord:1e9;
@@ -357,13 +372,15 @@ function prItem(o,k,ab){const x=o.x,t=teamOf(o.p,x.team),a=autoOf(o.p,x,k),rt=rt
   body=String(x.content||'').split('\n').map(q=>q.trimEnd()).join('\n').replace(/^\n+|\n+$/g,''),
   lz=nos.length?'':((ab||!a.line)?'（規制未設定）':''),
   fm=z=>[z.line,z.kp?'KP '+z.kp:'',fmtTime(z.time)].filter(Boolean).join('　'),
-  det=(no,n)=>[...(grp[no]&&grp[no].length?grp[no].map(fm):(n===0?[fm({line:a.line,kp:a.kp,time:a.time})]:[])).filter(Boolean),...(noteOf(o.p,no)?['備考：'+noteOf(o.p,no)]:[])],
+  det0=(no,n)=>[...(grp[no]&&grp[no].length?grp[no].map(fm):(n===0?[fm({line:a.line,kp:a.kp,time:a.time})]:[])).filter(Boolean),...(noteOf(o.p,no)?['備考：'+noteOf(o.p,no)]:[])],
+  det=(no,n)=>segMemoLines(o.p,no,grp[no],fm)||det0(no,n),
+  sumP=no=>{const ls=abSum(o.p,no,grp[no]);return ls.length?'<div>'+esc((nos.length>1?no+'：':'')+ls.join(' ／ '))+'</div>':''},
   hasD=!ab&&nos.length>0;
   a.items.forEach(z=>(grp[z.no]=grp[z.no]||[]).push(z));
-  const secH=nos.length?zSecs(x).map(q=>'<div>'+esc('規制図 '+q.nos.join('、'))+'</div>'+(hasD?q.nos.map(no=>det(no,nos.indexOf(no)).map((s,j)=>(j===0&&nos.length>1?no+'：':'')+s)).reduce((r,v)=>r.concat(v),[]).map(s=>'<div>'+esc(s)+'</div>').join(''):'')+(String(q.t||'').trim()?'<div style="white-space:pre-wrap">'+rteInner(q.h,q.t)+'</div>':'')).join(''):'',
+  const secH=nos.length?zSecs(x).map(q=>'<div>'+esc('規制図 '+q.nos.join('、'))+'</div>'+(ab?q.nos.map(sumP).join(''):'')+(hasD?q.nos.map(no=>det(no,nos.indexOf(no)).map((s,j)=>(j===0&&nos.length>1?no+'：':'')+s)).reduce((r,v)=>r.concat(v),[]).map(s=>'<div>'+esc(s)+'</div>').join(''):'')+(String(q.t||'').trim()?'<div style="white-space:pre-wrap">'+rteInner(q.h,q.t)+'</div>':'')).join(''):'',
   l2=[(ab||hasD)?'':(a.kp?'KP '+a.kp:''),(ab||hasD)?'':fmtTime(a.time)].filter(Boolean).join('　'),
   l4=(x.members||[]).length?'👷 '+x.members.join('、'):'';
-  return '<div class="pi'+(x.cx?' cx':'')+'" style="border-left-color:'+esc(t.color)+'"><div>'+(S.merge?tg(pn(o.pid),'#455a64'):'')+tg(t.name,t.color)+(rt?tg(rt.name,rt.color):'')+(x.cx?tg('中止','#c62828'):'')+(rcOf(o.p,x,k)?tg('RCS済み','#2e7d32'):'')+((ab||hasD)?'':esc(a.line||''))+'</div>'+(lz?'<div>'+esc(lz)+'</div>':'')+secH+(l2?'<div>'+esc(l2)+'</div>':'')+(gr?'<div>'+esc('集合　'+gr)+'</div>':'')+(x.place?'<div>'+esc('📍'+x.place)+'</div>':'')+(body?'<div style="white-space:pre-wrap">'+(x.contentH?richHtml(x.contentH,body):esc(body))+'</div>':'')+(l4?'<div>'+esc(l4)+'</div>':'')+'</div>'}
+  return '<div class="pi'+(x.cx?' cx':'')+'" style="border-left-color:'+esc(itemColor(o.p,x))+'">'+(gr?'<div>'+esc('集合　'+gr)+'</div>':'')+'<div>'+(S.merge?tg(pn(o.pid),'#455a64'):'')+tg(t.name,t.color)+(rt?tg(rt.name,rt.color):'')+(x.cx?tg('中止','#c62828'):'')+(rcOf(o.p,x,k)?tg('RCS済み','#2e7d32'):'')+((ab||hasD)?'':esc(a.line||''))+'</div>'+(lz?'<div>'+esc(lz)+'</div>':'')+secH+(l2?'<div>'+esc(l2)+'</div>':'')+(x.place?'<div>'+esc('📍'+x.place)+'</div>':'')+(body?'<div style="white-space:pre-wrap">'+(x.contentH?richHtml(x.contentH,body):esc(body))+'</div>':'')+(l4?'<div>'+esc(l4)+'</div>':'')+'</div>'}
 function prDayBg(k){const n=isNd(k),z=isZs(k);return n&&z?'background:linear-gradient(90deg,var(--nd) 50%,var(--zc) 50%)':n?'background:var(--nd)':z?'background:var(--zc)':''}
 function prMonth(y,mo,cap,ab){const first=new Date(y,mo,1),dim=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7,W=Math.ceil((off+dim)/7),st=new Date(y,mo,1-off),M=marksData(),cells=[],rowMax=Array(W).fill(0);
   for(let i=0;i<W*7;i++){const d=new Date(st.getFullYear(),st.getMonth(),st.getDate()+i),k=ymd(d),inM=d.getMonth()===mo,vi=inM?viewItems(k):[];cells.push({d,k,inM,vi});rowMax[Math.floor(i/7)]=Math.max(rowMax[Math.floor(i/7)],vi.length)}
@@ -417,7 +434,7 @@ function render(){
   let h='';
   const MK=marksData();
   for(let i=0;i<weeks*7;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),vi=viewItems(k),seen=new Set(),dots=[];
-    vi.forEach(o=>{const kk=o.pid+'|'+o.x.team;if(seen.has(kk))return;seen.add(kk);dots.push('<i'+(vi.filter(q=>q.pid===o.pid&&q.x.team===o.x.team).every(q=>q.x.cx)?' class="x"':'')+' style="background:'+esc(teamOf(o.p,o.x.team).color)+'"></i>')});
+    const dk=o=>o.pid+'|'+itemColor(o.p,o.x)+'|'+(o.p.cm==='route'?'':o.x.team);vi.forEach(o=>{const kk=dk(o);if(seen.has(kk))return;seen.add(kk);dots.push('<i'+(vi.filter(q=>dk(q)===kk).every(q=>q.x.cx)?' class="x"':'')+' style="background:'+esc(itemColor(o.p,o.x))+'"></i>')});
     h+='<button type="button" class="c'+(d.getMonth()!==S.m?' o':'')+(d.getDay()===0?' su':d.getDay()===6?' sa':'')+(k===S.sel?' sel':'')+(k===today?' td':'')+(isNd(k)?' nd':'')+(isZs(k)?' zs':'')+(vi.length&&vi.every(o=>o.x.cx)?' cx':'')+'" data-d="'+k+'"><span class="n">'+d.getDate()+'</span>'+marksSm(marksAt(k,MK))+'<span class="dots">'+dots.join('')+'</span>'+(SDI&&SDI[k]?'<span class="sdm">'+esc(SDI[k])+'</span>':'')+'</button>'}
   $('#grid').innerHTML=h;document.documentElement.style.setProperty('--nd',((S.settings.noday||{}).color)||'#fff176');document.documentElement.style.setProperty('--zc',((S.settings.noday||{}).zcolor)||'#90caf9');document.documentElement.style.setProperty('--cx',((S.settings.noday||{}).cxcolor)||'#e53935');$('#bNd').classList.toggle('p',S.md==='nd');$('#bZs').classList.toggle('p',S.md==='z');$('#ndh').textContent=S.md==='nd'?'日付をタップすると、ノー工事デーのオン・オフを切り替えます（全工事共通）':S.md==='z'?'日付をタップすると、0時抑制のオン・オフを切り替えます（全工事共通）':S.md==='c'?'日付の枠をタップ＝選んだ班の規制をその日まとめて中止／解除。規制をタップ＝1件ずつ切り替え':S.md==='s'&&S.sd?'日付をタップすると、「'+[S.sd.route,S.sd.dir].filter(Boolean).join(' ')+'」の左右「'+S.sd.side+'」を設定／解除します（もう一度タップで解除）':S.md==='r'?'規制（予定）をタップすると、その予定のRCS済みをオン・オフします。予定の内容を変更すると自動で外れます':'';
   $('#bCx').classList.toggle('p',S.md==='c');$('#bSd').classList.toggle('p',S.md==='s');$('#bRc').classList.toggle('p',S.md==='r');$('#bMg').classList.toggle('p',!!S.merge);$('#bXa').classList.toggle('p',!!S.xa);$('#bXa').textContent=S.xa?'全て閉じる':'全展開';$('#bZl').hidden=!!S.merge;$('#kfs').innerHTML='<i>表示</i>'+[['all','全て'],['hon','本線'],['gai','街路']].map(([v,l])=>'<button type="button" class="chip'+(S.kf===v?' on':'')+'" data-kf="'+v+'">'+l+'</button>').join('');
@@ -447,19 +464,21 @@ function card(p,x,i,k,full,pid,exp,ab,pr){const t=teamOf(p,x.team),a=autoOf(p,x,
   gr=[x.gt,x.gp].filter(Boolean).join('　'),nos=zlist(x),base=(pid||S.pid)+'|'+k+'|'+(x.id||i)+'|',grp={};
   a.items.forEach(z=>(grp[z.no]=grp[z.no]||[]).push(z));
   const fm=z=>[z.line,z.kp?'KP '+z.kp:'',fmtTime(z.time)].filter(Boolean).join('　'),
-  det=(no,n)=>[...(grp[no]&&grp[no].length?grp[no].map(fm):(n===0?[fm({line:a.line,kp:a.kp,time:a.time})]:[])).filter(Boolean),...(noteOf(p,no)?['備考：'+noteOf(p,no)]:[])],
+  det0=(no,n)=>[...(grp[no]&&grp[no].length?grp[no].map(fm):(n===0?[fm({line:a.line,kp:a.kp,time:a.time})]:[])).filter(Boolean),...(noteOf(p,no)?['備考：'+noteOf(p,no)]:[])],
+  det=(no,n)=>{const ml=pr?segMemoLines(p,no,grp[no],fm):null;return ml||det0(no,n)},
+  sumH=no=>{const ls=abSum(p,no,grp[no]);if(!ls.length)return'';const key=base+no,on=!ab&&(exp||S.xa||S.zx[key]);return '<div class="m zl" data-zs="'+esc(key)+'"'+(on?' style="display:none"':'')+'>'+(nos.length>1?esc(no)+'：':'')+ls.map(esc).join('<br>')+'</div>'},
   pill=no=>{const key=base+no,on=exp||S.xa||S.zx[key];return ab?'<span class="zb pz">'+esc(no)+'</span>':'<span class="zb'+(on?' on':'')+'" role="button" data-zx="'+esc(key)+'">'+esc(no)+'</span>'},
   detH=no=>{if(ab)return '';const key=base+no,on=exp||S.xa||S.zx[key],ds=det(no,nos.indexOf(no));return ds.length?'<div class="m zl" data-zd="'+esc(key)+'"'+(on?'':' style="display:none"')+'>'+(nos.length>1?esc(no)+'：':'')+ds.map(esc).join('<br>')+'</div>':''},
-  secH=zSecs(x).map(q=>(pr?'<div class="zp">規制図 '+esc(q.nos.join('、'))+'</div>':'<div class="zq">'+q.nos.map(pill).join('')+'</div>')+q.nos.map(detH).join('')+(String(q.t||'').trim()?'<div class="zcn">'+rteInner(q.h,q.t)+'</div>':'')).join(''),
+  secH=zSecs(x).map(q=>(pr?'<div class="zp">規制図 '+esc(q.nos.join('、'))+'</div>':'<div class="zq">'+q.nos.map(pill).join('')+'</div>')+q.nos.map(sumH).join('')+q.nos.map(detH).join('')+(String(q.t||'').trim()?'<div class="zcn">'+rteInner(q.h,q.t)+'</div>':'')).join(''),
   none=ab?'<b>（規制未設定）</b>':(a.line||a.kp||a.time?'<div class="m zl">'+esc(fm({line:a.line,kp:a.kp,time:a.time}))+'</div>':'<b>（規制未設定）</b>'),
   cxTag=x.cx?'<span class="tag" style="--tc:var(--cx)">中止</span>':'',rcTag=rcOf(p,x,k)?'<span class="tag" style="--tc:#2e7d32">RCS済み</span>':'';
-  return '<button type="button" class="it'+(x.cx?' cx':'')+'" data-i="'+i+'" data-d="'+k+'" data-p="'+esc(pid||S.pid)+'" style="--tc:'+esc(t.color)+'">'
-   +'<div class="hd">'+pnTag(pid)+'<span class="tag">'+esc(t.name)+'</span>'+rtTag+cxTag+rcTag+'</div>'
-   +(nos.length?secH:none)
+  return '<button type="button" class="it'+(x.cx?' cx':'')+'" data-i="'+i+'" data-d="'+k+'" data-p="'+esc(pid||S.pid)+'" style="--tc:'+esc(itemColor(p,x))+'">'
    +(gr?'<div class="gr">集合　'+esc(gr)+'</div>':'')
+   +'<div class="hd">'+pnTag(pid)+'<span class="tag" style="--tc:'+esc(t.color)+'">'+esc(t.name)+'</span>'+rtTag+cxTag+rcTag+'</div>'
+   +(nos.length?secH:none)
    +(x.place?'<div class="m">📍'+esc(x.place)+'</div>':'')+(body?'<div style="white-space:pre-wrap">'+(x.contentH?richHtml(x.contentH,body):esc(body))+'</div>':'')+((x.members||[]).length?'<div class="m">👷 '+esc(x.members.join('、'))+'</div>':'')+'</button>'}
 function zxToggle(b){if(S.xa)return toast('全展開表示中です。「全て閉じる」で戻せます');const key=b.dataset.zx,on=!S.zx[key];if(on)S.zx[key]=1;else delete S.zx[key];const it=b.closest('.it');
-  if(it)it.querySelectorAll('[data-zd]').forEach(d=>{if(d.dataset.zd===key)d.style.display=on?'':'none'});b.classList.toggle('on',on)}
+  if(it){it.querySelectorAll('[data-zd]').forEach(d=>{if(d.dataset.zd===key)d.style.display=on?'':'none'});it.querySelectorAll('[data-zs]').forEach(d=>{if(d.dataset.zs===key)d.style.display=on?'none':''})}b.classList.toggle('on',on)}
 function renderWeek(){
   const p=P(),el=$('#wk');if(document.body.dataset.v!=='week')return;const M=marksData();
   if(!p){el.innerHTML='<div class="empty">工事がありません。⚙から工事を追加してください。</div>';return}
@@ -491,7 +510,7 @@ function openEdit(i){
    +'<label>規制班<select id="eR"><option value="">（なし）</option>'+(p.rteams||[]).map(t=>'<option value="'+esc(t.id)+'"'+(t.id===it.rteam?' selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select></label>'
    +'<div class="row"><label>集合時間<input id="eGt" value="'+esc(it.gt)+'"></label><label>集合場所<input id="eGp" list="dg" autocomplete="off" value="'+esc(it.gp)+'"></label></div>'
    +'<div style="font-size:13px;color:var(--ink2)">規制図番号（複数選択可）</div><div id="zL" style="display:flex;flex-direction:column;gap:6px"></div><button type="button" class="btn" id="aZs" style="align-self:flex-start">＋規制図を追加</button><div class="auto" id="eA"></div>'
-   +'<div id="eM" class="g2"><label>規制（路線・方向・左右・形態）<input id="mL" value="'+esc((it.man||{}).line||'')+'"></label><label>KP<input id="mK" value="'+esc((it.man||{}).kp||'')+'"></label><label>規制時間<input id="mT" value="'+esc((it.man||{}).time||'')+'"></label></div>'
+   +'<div id="eM" class="g2"><label>規制（路線・方向・左右・形態）<input id="mL" value="'+esc((it.man||{}).line||'')+'"></label><label>KP<input id="mK" value="'+esc((it.man||{}).kp||'')+'"></label><label>規制時間<input id="mT" value="'+esc((it.man||{}).time||'')+'"></label><label>本線／街路（カレンダーには表示されません）<select id="mKd"><option value="">（未選択）</option><option value="hon"'+(it.mk==='hon'?' selected':'')+'>本線</option><option value="gai"'+(it.mk==='gai'?' selected':'')+'>街路</option></select></label></div>'
    +'<label>作業場所<input id="eP" list="dp" autocomplete="off" value="'+esc(it.place)+'"></label>'
    +'<div style="font-size:13px;color:var(--ink2)">作業内容（全体）　<span style="font-size:12px">文字を選んで、太字・色などを変えられます</span></div><div class="rtw">'+(ro?'':rteBar('m',false))+'<div class="rte" id="eC" contenteditable="'+(ro?'false':'true')+'" data-ph="作業内容">'+rteInner(it.contentH,it.content)+'</div></div><div class="chips" id="cC">'+(c.content||[]).map(v=>'<button type="button" class="chip" data-v="'+esc(v)+'">＋'+esc(v)+'</button>').join('')+'</div>'
    +'<div style="font-size:13px;color:var(--ink2)">規制図ごとの作業内容（①②は同じ内容、③は別の内容、のように組み合わせられます）</div><div id="zG" style="display:flex;flex-direction:column;gap:8px"></div>'+(ro?'':'<button type="button" class="btn" id="aG" style="align-self:flex-start">＋規制図ごとの作業内容を追加</button>')
@@ -535,6 +554,7 @@ function openEdit(i){
     const n={id:it.id||uid(),team:$('#eT').value,rteam:$('#eR').value,gp:$('#eGp').value.trim(),gt:$('#eGt').value.trim(),zumens:z,zsts,zumen:z[0]||'',time:'',cx:!!it.cx,man:a.hit?{}:{line:$('#mL').value.trim(),kp:$('#mK').value.trim(),time:$('#mT').value.trim()},place:$('#eP').value.trim(),content:cs.t,contentH:cs.h,members:[...sel]};
     const zcg=groups.map(g=>({nos:[...new Set(g.nos.filter(no=>z.includes(no)))],t:g.t,h:g.h})).filter(g=>g.nos.length&&String(g.t||'').trim());if(zcg.length)n.zcg=zcg;
     const zmo={};zs.forEach((v,j)=>{const t=String(zm[j]||'').trim();if(v&&t)zmo[v]=t});if(Object.keys(zmo).length)n.zmemo=zmo;
+    if(!a.hit&&$('#mKd').value)n.mk=$('#mKd').value;
     if(i>=0&&it.rcs&&it.rcs===rcsSig(p,it,S.sel)&&rcsSig(p,n,S.sel)===it.rcs)n.rcs=it.rcs;
     {const old=i>=0?ysConf(it,S.sel):[],add=ysConf(n,S.sel).filter(x=>!old.includes(x));if(add.length){alert('この時間には抑制があります。\n'+add.join('\n')+'\n\n規制時間を変えるか、規制図を外してください。');return}}
     const oid=i>=0?(day.items[i]||{}).id:null;
@@ -558,6 +578,8 @@ function openSet(){
    +'<label>工事名<input id="sN" value="'+esc(p.name)+'"></label>'
    +'<h4>班（色分け）</h4><div id="sT" style="display:flex;flex-direction:column;gap:6px">'+(p.teams||[]).map(tr).join('')+'</div><button type="button" class="btn" id="aT" style="align-self:flex-start">＋班を追加</button>'
    +'<h4>規制班（色分け）</h4><div id="sR" style="display:flex;flex-direction:column;gap:6px">'+(p.rteams||[]).map(tr).join('')+'</div><button type="button" class="btn" id="aR" style="align-self:flex-start">＋規制班を追加</button>'
+   +'<h4>省略表示で出す内容（この工事）</h4><div style="font-size:12px;opacity:.8">カレンダーと省略印刷で、規制図番号の下に出す項目です。「全展開」・詳細表示ではすべて表示されます。</div><div class="chips">'+ABK.map(([k,l])=>'<label style="flex-direction:row;align-items:center;gap:4px;font-size:14px;color:var(--ink)"><input type="checkbox" data-ab="'+k+'" style="width:auto"'+(((p.abv||{})[k])?' checked':'')+'>'+l+'</label>').join('')+'</div><label style="flex-direction:row;align-items:center;gap:6px;font-size:14px;color:var(--ink)"><input type="checkbox" data-ab="first" style="width:auto"'+(((p.abv||{}).first)?' checked':'')+'>複数路線の規制図は1路線目だけ表示する</label>'
+   +'<h4>予定の色（この工事）</h4><label>色の付け方<select id="sCm"><option value="team"'+(p.cm==='route'?'':' selected')+'>作業班ごとの色</option><option value="route"'+(p.cm==='route'?' selected':'')+'>路線＋左右ごとの色</option></select></label><div style="font-size:12px;opacity:.8">「路線＋左右」は、規制図の1路線目の路線と左右で色が決まります。規制図のない予定は作業班の色になります。</div><div id="sRc" style="display:flex;flex-direction:column;gap:6px">'+(rsKeys(p).map(([k,l])=>'<div class="row" data-rk="'+esc(k)+'"><span style="flex:2">'+esc(l)+'</span><input type="color" value="'+esc(rsColor(p,k))+'" style="flex:0 0 56px;padding:2px"></div>').join('')||'<div class="empty" style="padding:4px">規制図設定に路線・左右を登録すると、ここで色を選べます</div>')+'</div>'
    +'<h4>現場メンバー（この工事・1行に1人）</h4><textarea id="sM" rows="4">'+esc((p.members||[]).join('\n'))+'</textarea>'
    +'<h4>候補（1行に1つ）</h4>'+CK.map(([k,l])=>'<label>'+l+'<textarea data-c="'+k+'" rows="2">'+esc((((p.cands||{})[k])||[]).join('\n'))+'</textarea></label>').join('')
    +'<h4>ノー工事デー・0時抑制・中止（全工事共通）</h4><label>ノー工事デーの色<input type="color" id="sNd" value="'+esc(((S.settings.noday||{}).color)||'#fff176')+'" style="height:40px;padding:2px"></label><label>0時抑制の色<input type="color" id="sZc" value="'+esc(((S.settings.noday||{}).zcolor)||'#90caf9')+'" style="height:40px;padding:2px"></label><label>中止の帯の色<input type="color" id="sCx" value="'+esc(((S.settings.noday||{}).cxcolor)||'#e53935')+'" style="height:40px;padding:2px"></label>'
@@ -573,7 +595,8 @@ function openSet(){
     const teams=[...$('#sT').children].map(r=>({id:r.dataset.t,name:r.querySelector('[data-k=name]').value.trim()||'班',color:r.querySelector('[data-k=color]').value}));
     const rteams=[...$('#sR').children].map(r=>({id:r.dataset.t,name:r.querySelector('[data-k=name]').value.trim()||'規制班',color:r.querySelector('[data-k=color]').value}));
     const cands={};dlg.querySelectorAll('[data-c]').forEach(t=>cands[t.dataset.c]=t.value.split('\n').map(s=>s.trim()).filter(Boolean));
-    const np=Object.assign({},S.projects[S.pid]||p,{name:$('#sN').value.trim()||p.name,teams:teams.length?teams:DEF_TEAMS,rteams,members:$('#sM').value.split('\n').map(s=>s.trim()).filter(Boolean),cands});
+    const abv={};dlg.querySelectorAll('[data-ab]').forEach(b=>{if(b.checked)abv[b.dataset.ab]=1});const rcol={};dlg.querySelectorAll('#sRc [data-rk]').forEach(r=>{rcol[r.dataset.rk]=r.querySelector('input').value});
+    const np=Object.assign({},S.projects[S.pid]||p,{abv,cm:$('#sCm').value,rcol,name:$('#sN').value.trim()||p.name,teams:teams.length?teams:DEF_TEAMS,rteams,members:$('#sM').value.split('\n').map(s=>s.trim()).filter(Boolean),cands});
     S.projects[S.pid]=np;fsSet('projects',S.pid,np);const nc=$('#sNd').value,zc=$('#sZc').value,cc=$('#sCx').value;S.settings.noday={color:nc,zcolor:zc,cxcolor:cc};fsSet('settings','noday',{color:nc,zcolor:zc,cxcolor:cc});dlg.close();render();toast('保存しました')}}
   dlg.showModal();
 }
