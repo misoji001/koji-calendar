@@ -131,7 +131,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const WD=['日','月','火','水','木','金','土'];
 const DEF_TEAMS=[{id:'t1',name:'1班',color:'#2e7d32'},{id:'t2',name:'2班',color:'#1565c0'},{id:'t3',name:'3班',color:'#ef6c00'}];
-const S={zx:{},kf:(()=>{try{const v=localStorage.getItem('kc_kf');return v==='hon'||v==='gai'?v:'all'}catch(e){return'all'}})(),xa:0,pkf:'',noday:{},settings:{},md:'',merge:null,cxSel:[],clip:null,undoOp:null,hov:null,view:(()=>{try{return(matchMedia('(max-width:700px)').matches||matchMedia('(pointer:coarse)').matches)?'month':'week'}catch(e){return'month'}})(),db:null,ro:true,projects:{},days:{},pid:null,sel:ymd(new Date()),y:new Date().getFullYear(),m:new Date().getMonth()};
+const S={zx:{},kf:'all',xa:0,pkf:'',noday:{},settings:{},md:'',merge:null,cxSel:[],clip:null,undoOp:null,hov:null,view:(()=>{try{return(matchMedia('(max-width:700px)').matches||matchMedia('(pointer:coarse)').matches)?'month':'week'}catch(e){return'month'}})(),db:null,ro:true,projects:{},days:{},pid:null,sel:ymd(new Date()),y:new Date().getFullYear(),m:new Date().getMonth()};
 const P=()=>S.projects[S.pid]||null;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2800)}
