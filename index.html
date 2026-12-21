@@ -729,7 +729,7 @@ function openSet(){
   const p=P(),dlg=$('#dlg'),ro=S.ro;
   if(!p){if(!ro)newProject();return}
   const tr=(t={})=>'<div class="row" data-t="'+esc(t.id||uid())+'"><input data-k="name" value="'+esc(t.name||'')+'" placeholder="班名"><input type="color" data-k="color" value="'+esc(t.color||'#2e7d32')+'" style="flex:0 0 56px;padding:2px"><button type="button" class="ib" data-del="1" style="flex:0 0 auto;color:#c0392b">✕</button></div>';
-  const jrow=(e={})=>'<div data-jr style="border:1px solid var(--ln);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:4px"><div class="row"><input data-jk="route" placeholder="路線" value="'+esc(e.route||'')+'"><input data-jk="dir" placeholder="方向（空欄＝全方向）" value="'+esc(e.dir||'')+'"><button type="button" class="ib" data-jdel="1" style="flex:0 0 auto;color:#c0392b">✕</button></div><textarea data-jk="names" rows="3" placeholder="JCT名（1行に1つ）">'+esc((e.names||[]).join('\n'))+'</textarea></div>';
+  const jrow=(e={})=>'<div data-jr style="border:1px solid var(--ln);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:4px"><div class="row">'+combo('route','<input data-jk="route" placeholder="路線" value="'+esc(e.route||'')+'">')+combo('dir','<input data-jk="dir" placeholder="方向（空欄＝全方向）" value="'+esc(e.dir||'')+'">')+'<button type="button" class="ib" data-jdel="1" style="flex:0 0 auto;color:#c0392b">✕</button></div><textarea data-jk="names" rows="3" placeholder="JCT名（1行に1つ）">'+esc((e.names||[]).join('\n'))+'</textarea></div>';
   dlg.innerHTML='<div class="dl"><h3>設定</h3><fieldset id="fs" style="border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:10px"'+(ro?' disabled':'')+'>'
    +'<label>工事名<input id="sN" value="'+esc(p.name)+'"></label>'
    +'<h4>班（色分け）</h4><div id="sT" style="display:flex;flex-direction:column;gap:6px">'+(p.teams||[]).map(tr).join('')+'</div><button type="button" class="btn" id="aT" style="align-self:flex-start">＋班を追加</button>'
@@ -762,8 +762,15 @@ function openSet(){
   dlg.showModal();
 }
 const SGK={route:'路線',dir:'方向',side:'左右',form:'規制形態',kp:'KP'},WN=['日','月','火','水','木','金','土'],CLS=['出入口','JCT','PA'];
+/* 手入力欄＋▾プルダウン。路線の候補は今の工事の規制図と、画面で入力中の路線から作る */
+const PICK={dir:['上','下','内','外','東','西','北','南','両方向'],side:['右','左','左右'],form:['AA','A','B','C','R','VA','VB','WA','WB','E1','E2','E3','S','P','F','VF','WF','SA','SA1','X']};
+function pickOpts(k){let l=PICK[k];if(k==='route'){const p=P();l=[...new Set([...((p&&p.zumen)||[]).flatMap(z=>zsegs(z).map(g=>g.route)),...[...document.querySelectorAll('input[data-s=route],input[data-jk=route]')].map(i=>i.value)].map(v=>String(v||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja',{numeric:true}))}
+  return '<option value="">▾</option>'+l.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('')}
+const combo=(k,input)=>'<span style="display:flex;gap:2px;flex:1;min-width:0">'+input.replace('<input ','<input style="flex:1;min-width:0;width:100%" ')+'<select data-pick="'+k+'" aria-label="候補から選ぶ" style="flex:0 0 30px;width:30px;min-width:0;padding:0;text-align:center;text-align-last:center;appearance:none;-webkit-appearance:none">'+pickOpts(k)+'</select></span>';
+for(const ev of['pointerdown','focusin'])document.addEventListener(ev,e=>{const t=e.target;if(t.matches&&t.matches('select[data-pick=route]')&&document.activeElement!==t)t.innerHTML=pickOpts('route')},true);
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('select[data-pick]'))return;e.stopPropagation();const v=t.value,i=t.parentNode.querySelector('input');t.value='';if(!v||!i||i.disabled)return;i.value=v;for(const n of['input','change'])i.dispatchEvent(new Event(n,{bubbles:true}))},true);
 function sgHtml(g,z,m){g=g||{};z=z||{};const base=g.time||z.time||'',note=typeof g.note==='string'?g.note:(m===0?(z.note||''):'');
-  return '<div class="sg">'+Object.keys(SGK).map(k=>'<label>'+SGK[k]+'<input data-s="'+k+'" value="'+esc(g[k]||'')+'"></label>').join('')
+  return '<div class="sg">'+Object.keys(SGK).map(k=>{const i='<input data-s="'+k+'" value="'+esc(g[k]||'')+'">';return'<label>'+SGK[k]+(k==='kp'?i:combo(k,i))+'</label>'}).join('')
    +'<label>本線等区分<select data-s="cls"><option value="">本線</option>'+CLS.map(v=>'<option value="'+v+'"'+(g.cls===v?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'
    +'<label style="flex-direction:row;align-items:center;gap:8px;align-self:end;padding-bottom:8px;font-size:14px;color:var(--ink)"><input type="checkbox" data-s="stop" style="width:auto"'+(g.stop?' checked':'')+'>競止</label>'
    +'<label data-jw style="grid-column:1/-1;display:'+(g.cls==='JCT'?'flex':'none')+'">JCT名（路線＋方向ごとの候補。⚙設定で登録）<select data-s="jct">'+jctOpts(g.route,g.dir,g.jct||'')+'</select></label>'
