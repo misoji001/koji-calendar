@@ -167,8 +167,14 @@ function kdOf(p,x){if(!zlist(x).length&&(x.mk==='hon'||x.mk==='gai'))return x.mk
 function hash(t){let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return(h>>>0).toString(36)+t.length.toString(36)}
 function rcsSig(p,x,k){const a=autoOf(p,x,k);return hash(JSON.stringify([k,x.team||'',x.rteam||'',x.gt||'',x.gp||'',zlist(x),a.items.map(i=>[i.no,i.line,i.kp,i.time]),a.line,a.kp,a.time,x.place||'',x.content||'',[...(x.members||[])].sort(),zcgOf(x).map(q=>[q.nos,q.t]),!!x.cx]))}
 function rcsOn(p,x,k){return!!x.rcs&&x.rcs===rcsSig(p,x,k)}
-function rcOf(p,x,k){return x._rc!==undefined?x._rc:rcsOn(p,x,k)}
-function rcCnt(k){const vi=viewItems(k);if(!vi.length)return null;const n=vi.filter(o=>rcOf(o.p,o.x,k)).length;return n?{n,t:vi.length}:null}
+const rcNeed=(p,x)=>kdOf(p,x)!=='gai';
+const rcZk=(p,x)=>zlist(x).filter(no=>zKind(zOfNo(p,no))!=='gai').sort().join(',');
+function rcPid(p){return Object.keys(S.projects).find(id=>S.projects[id]===p)}
+function rcSib(p,x,k){const zk=rcZk(p,x),pid=rcPid(p);if(!zk||!pid)return false;
+  return(((S.days[pid+'_'+k]||{}).items)||[]).some(y=>y!==x&&!(x.id&&y.id===x.id)&&rcZk(p,y)===zk&&rcsOn(p,y,k))}
+function rcAny(p,x,k){return rcNeed(p,x)&&(rcsOn(p,x,k)||rcSib(p,x,k))}
+function rcOf(p,x,k){return x._rc!==undefined?x._rc:rcAny(p,x,k)}
+function rcCnt(k){const vi=viewItems(k).filter(o=>rcNeed(o.p,o.x));if(!vi.length)return null;const n=vi.filter(o=>rcOf(o.p,o.x,k)).length;return n?{n,t:vi.length}:null}
 const rcLab=r=>r.n===r.t?'済み':' '+r.n+'/'+r.t;
 /* 文字の色・太字など（安全な書式だけを残して保存・表示する） */
 function rteClean(root){const P=[];let line=false;
@@ -465,7 +471,7 @@ function viewItems(k){const pids=S.merge||[S.pid],ps=Object.entries(S.projects).
 /* 本線／街路の表示切り替え（S.pkf＝印刷中の指定、S.kf＝画面の指定）。元データは変えず、表示用の写しだけ絞り込む */
 function kfItems(arr,k){const f=S.pkf||S.kf;if(!f||f==='all')return arr;
   return arr.filter(o=>{const nos=zlist(o.x);return nos.length?nos.some(no=>zKind(zOfNo(o.p,no))===f):(!o.x.mk||o.x.mk===f)}).map(o=>{const x=o.x,nos=zlist(x),keep=nos.map(no=>zKind(zOfNo(o.p,no))===f);if(keep.every(Boolean))return o;
-    const flt=a=>Array.isArray(a)?a.filter((_,n)=>keep[n]):a,x2=Object.assign({},x,{zumens:nos.filter((_,n)=>keep[n]),_rc:rcsOn(o.p,x,k)});
+    const flt=a=>Array.isArray(a)?a.filter((_,n)=>keep[n]):a,x2=Object.assign({},x,{zumens:nos.filter((_,n)=>keep[n]),_rc:rcAny(o.p,x,k)});
     if(Array.isArray(x.zsts))x2.zsts=flt(x.zsts);if(Array.isArray(x.zts))x2.zts=flt(x.zts);x2.zumen=x2.zumens[0]||'';return Object.assign({},o,{x:x2})})}
 const ordOf=x=>Number.isFinite(x.ord)?x.ord:1e9;
 function allCx(k){const it=viewItems(k);return it.length>0&&it.every(o=>o.x.cx)}
@@ -475,8 +481,8 @@ function marksBtn(k,m){return(m.ys?'<button type="button" class="ysb" data-ys="'
 function marksSm(m){return(m.ys||m.sd||m.adj||m.rc)?'<span class="mks">'+(m.ys?'<u>⛔</u>':'')+(m.yx?'<u class="a">除外</u>':'')+(m.sd?'<u>左右</u>':'')+(m.adj?'<u class="a">協力</u>':'')+(m.rc?'<u class="r">RCS'+(m.rc.n===m.rc.t?'':m.rc.n+'/'+m.rc.t)+'</u>':'')+'</span>':''}
 function rcsItem(k,i){if(S.ro)return toast('閲覧のみのアカウントでは変更できません');if(!S.pid)return;
   const key=S.pid+'_'+k,items=(((S.days[key]||{}).items)||[]),t0=items[i];if(!t0)return;
-  const id=t0.id,on=!rcsOn(P(),t0,k);
-  dayMerge(key,k,its=>{const t=id?its.find(x=>x.id===id):its[i];if(t){if(on)t.rcs=rcsSig(S.projects[S.pid],t,k);else delete t.rcs}return its});render();toast(on?'RCS済みにしました':'RCS済みを外しました')}
+  const id=t0.id;if(!rcNeed(P(),t0))return toast('街路はRCS入力が不要です');const on=!rcAny(P(),t0,k);
+  dayMerge(key,k,its=>{const t=id?its.find(x=>x.id===id):its[i];if(t){if(on)t.rcs=rcsSig(S.projects[S.pid],t,k);else{const pp=S.projects[S.pid],zk=rcZk(pp,t);its.forEach(y=>{if(y===t||(zk&&rcZk(pp,y)===zk))delete y.rcs})}}return its});render();toast(on?'RCS済みにしました':'RCS済みを外しました')}
 function openMg(){const dlg=$('#dlg'),ps=Object.entries(S.projects).sort((a,b)=>(a[1].order||0)-(b[1].order||0)),cur=new Set(S.merge||[S.pid]);
   dlg.innerHTML='<div class="dl"><h3>工事を合体して表示</h3><div style="font-size:13px;opacity:.8">表示したい工事を選びます。合体表示中は閲覧用です。規制をタップすると、その工事の編集画面が開きます。</div>'
    +ps.map(([id,p])=>'<label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" data-mp="'+esc(id)+'" style="width:auto"'+(cur.has(id)?' checked':'')+'>'+esc(p.name)+'</label>').join('')
@@ -646,8 +652,17 @@ function openEdit(i){
   const chips=()=>{$('#cM').innerHTML=[...new Set([...(p.members||[]),...extra,...sel])].map(n=>'<button type="button" class="chip'+(sel.has(n)?' on':'')+'" data-n="'+esc(n)+'">'+esc(n)+'</button>').join('')||'<span class="empty">設定⚙でメンバーを登録できます</span>'};
   const zs=zsel.slice(),groups=zcgOf(it).map(q=>({nos:[...q.nos],t:q.t||'',h:q.h||''}));
   const segLab=(v,m)=>{const g=zsegs(zOf(v))[m]||{};return segLine(g)+(g.kp?' KP '+g.kp:'')||('路線'+(m+1))};
+  const zFull=z=>z.no+(zKind(z)==='gai'?'　【街路】':'')+(zLine(z)?'　'+zLine(z):'')+(zKp(z)?'　KP '+zKp(z):'')+(zNoteTxt(z)?'　【'+zNoteTxt(z)+'】':'');
+  const zlab=v=>v?zFull(zOf(v)):'規制図を選択…（なし・手入力）';
+  const zpOpts=v=>{const zl=(p.zumen||[]).slice();if(v&&!zl.some(z=>z.no===v))zl.push({no:v});
+    const bs='display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--ln);background:transparent;padding:8px 10px;white-space:normal;overflow-wrap:anywhere;font-size:13px;line-height:1.5;border-radius:0;';
+    return '<button type="button" data-zv="" style="'+bs+'">（なし・手入力）</button>'+zl.map(z=>{const hit=ysD.filter(r=>ysBlock(r,z,S.sel)),sh=sdBlock(sdD,z)?sdD.filter(r=>!r.adj):[],blk=(hit.length>0||sh.length>0)&&z.no!==v;
+      return '<button type="button" data-zv="'+esc(z.no)+'"'+(blk?' disabled':'')+' style="'+bs+(z.no===v?'background:var(--gl);':'')+(blk?'opacity:.55;':'')+'"><b>'+esc(z.no+(zKind(z)==='gai'?'　【街路】':'')+(zLine(z)?'　'+zLine(z):''))+'</b>'
+        +(zKp(z)?'<div>KP '+esc(zKp(z))+'</div>':'')+(zNoteTxt(z)?'<div>【'+esc(zNoteTxt(z))+'】</div>':'')
+        +(hit.length?'<div style="color:#c0392b">⛔抑制：'+esc([...new Set(hit.map(r=>r.c||'抑制'))].join('／'))+'</div>':'')
+        +(sh.length?'<div style="color:#c0392b">⛔左右：この日は'+esc([...new Set(sh.map(r=>r.side))].join('／'))+'のみ</div>':'')+'</button>'}).join('')};
   const zrows=()=>{$('#zL').innerHTML=zs.map((v,n)=>{const sc=v?zsegs(zOf(v)).length:0;
-    return '<div style="display:flex;flex-direction:column;gap:4px"><div class="row"><select data-n="'+n+'" style="flex:2">'+zopt(v)+'</select>'+(v&&sc===1?'<input data-tm="'+n+'" data-m="0" placeholder="規制時間" value="'+esc(zt[n][0])+'" style="flex:1.2">':'')+'<button type="button" class="ib" data-x="'+n+'" style="flex:0 0 auto;color:#c0392b">✕</button></div>'
+    return '<div style="display:flex;flex-direction:column;gap:4px"><div class="row"><select data-n="'+n+'" hidden>'+zopt(v)+'</select><button type="button" data-zp="'+n+'" style="flex:2;text-align:left;white-space:normal;overflow-wrap:anywhere;line-height:1.4;font-size:14px;border:1px solid var(--ln);border-radius:8px;padding:8px;background:var(--bg)">'+esc(zlab(v))+' ▾</button>'+(v&&sc===1?'<input data-tm="'+n+'" data-m="0" placeholder="規制時間" value="'+esc(zt[n][0])+'" style="flex:1.2">':'')+'<button type="button" class="ib" data-x="'+n+'" style="flex:0 0 auto;color:#c0392b">✕</button></div><div data-pl="'+n+'" hidden style="border:1px solid var(--ln);border-radius:8px;max-height:50vh;overflow-y:auto;background:var(--pn)"></div>'
      +(v&&sc>1?zt[n].map((t,m)=>'<div class="row" style="align-items:center;padding-left:10px"><span style="flex:2;font-size:12px;opacity:.8">'+esc(segLab(v,m))+'</span><input data-tm="'+n+'" data-m="'+m+'" placeholder="規制時間" value="'+esc(t)+'" style="flex:1.2"></div>').join(''):'')
      +(v?'<input data-zm="'+n+'" maxlength="200" placeholder="メモ（この規制図のメモ。カレンダーには表示されません）" value="'+esc(zm[n]||'')+'" style="font-size:14px;padding:5px 8px">':'')
      +'</div>'}).join('')};
@@ -658,6 +673,9 @@ function openEdit(i){
   $('#zL').onchange=e=>{const n=e.target.dataset.n;if(n==null)return;zs[+n]=e.target.value;zm[+n]=((it.zmemo||{})[zs[+n]])||'';zt[+n]=segMt(zs[+n]);ztD[+n]=zt[+n].map(()=>false);zrows();upd();grows()};
   $('#zL').oninput=e=>{if(e.target.dataset.zm!=null){zm[+e.target.dataset.zm]=e.target.value;return}const n=e.target.dataset.tm;if(n==null)return;zt[+n][+e.target.dataset.m]=e.target.value;ztD[+n][+e.target.dataset.m]=true};
   $('#zL').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;const x=+b.dataset.x;zs.splice(x,1);zt.splice(x,1);ztD.splice(x,1);zm.splice(x,1);if(!zs.length){zs.push('');zt.push(['']);ztD.push([false]);zm.push('')}zrows();upd();grows()};
+  $('#zL').addEventListener('click',e=>{const t=e.target.closest('[data-zp],[data-zv]');if(!t)return;const L=$('#zL');
+    if(t.dataset.zp!=null){const pl=L.querySelector('[data-pl="'+t.dataset.zp+'"]');if(!pl)return;if(pl.hidden&&!pl.innerHTML)pl.innerHTML=zpOpts(zs[+t.dataset.zp]);pl.hidden=!pl.hidden;return}
+    const n=t.closest('[data-pl]').dataset.pl,sl=L.querySelector('select[data-n="'+n+'"]');sl.value=t.dataset.zv;sl.dispatchEvent(new Event('change',{bubbles:true}))});
   $('#aZs').onclick=()=>{zs.push('');zt.push(['']);ztD.push([false]);zm.push('');zrows()};
   $('#cM').onclick=e=>{const n=e.target.dataset.n;if(n==null)return;sel.has(n)?sel.delete(n):sel.add(n);chips()};
   $('#aM').onclick=()=>{const n=$('#nM').value.trim();if(n){extra.push(n);sel.add(n);$('#nM').value='';chips()}};
