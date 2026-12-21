@@ -165,8 +165,10 @@ const noteOf=(p,no)=>{const z=zOfNo(p,no);return z?zNoteTxt(z):''};
 function kdOf(p,x){if(!zlist(x).length&&(x.mk==='hon'||x.mk==='gai'))return x.mk;return[...new Set(zlist(x).map(no=>zKind(zOfNo(p,no))))].join(',')}
 /* ---- RCS（規制予定ごと。内容が変わると署名が合わなくなり自動で外れる） ---- */
 function hash(t){let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return(h>>>0).toString(36)+t.length.toString(36)}
-function rcsSig(p,x,k){const a=autoOf(p,x,k);return hash(JSON.stringify([k,x.team||'',x.rteam||'',x.gt||'',x.gp||'',zlist(x),a.items.map(i=>[i.no,i.line,i.kp,i.time]),a.line,a.kp,a.time,x.place||'',x.content||'',[...(x.members||[])].sort(),zcgOf(x).map(q=>[q.nos,q.t]),!!x.cx]))}
-function rcsOn(p,x,k){return!!x.rcs&&x.rcs===rcsSig(p,x,k)}
+function rcsSigOld(p,x,k){const a=autoOf(p,x,k);return hash(JSON.stringify([k,x.team||'',x.rteam||'',x.gt||'',x.gp||'',zlist(x),a.items.map(i=>[i.no,i.line,i.kp,i.time]),a.line,a.kp,a.time,x.place||'',x.content||'',[...(x.members||[])].sort(),zcgOf(x).map(q=>[q.nos,q.t]),!!x.cx]))}
+/* 署名は予定そのものの内容だけで作る（規制図設定の変更・追加では外れない）。旧署名で保存済みのものも、設定が変わるまでは有効 */
+function rcsSig(p,x,k){return hash(JSON.stringify([k,x.team||'',x.rteam||'',x.gt||'',x.gp||'',zlist(x),x.zts||'',x.zsts||'',x.time||'',x.man||'',x.place||'',x.content||'',[...(x.members||[])].sort(),zcgOf(x).map(q=>[q.nos,q.t]),!!x.cx]))}
+function rcsOn(p,x,k){return!!x.rcs&&(x.rcs===rcsSig(p,x,k)||x.rcs===rcsSigOld(p,x,k))}
 const rcNeed=(p,x)=>kdOf(p,x)!=='gai';
 const rcZk=(p,x)=>zlist(x).filter(no=>zKind(zOfNo(p,no))!=='gai').sort().join(',');
 function rcPid(p){return Object.keys(S.projects).find(id=>S.projects[id]===p)}
@@ -700,7 +702,7 @@ function openEdit(i){
     const zcg=groups.map(g=>({nos:[...new Set(g.nos.filter(no=>z.includes(no)))],t:g.t,h:g.h})).filter(g=>g.nos.length&&String(g.t||'').trim());if(zcg.length)n.zcg=zcg;
     const zmo={};zs.forEach((v,j)=>{const t=String(zm[j]||'').trim();if(v&&t)zmo[v]=t});if(Object.keys(zmo).length)n.zmemo=zmo;
     if(!a.hit&&$('#mKd').value)n.mk=$('#mKd').value;
-    if(i>=0&&it.rcs&&it.rcs===rcsSig(p,it,S.sel)&&rcsSig(p,n,S.sel)===it.rcs)n.rcs=it.rcs;
+    if(i>=0&&rcsOn(p,it,S.sel)&&rcsSig(p,n,S.sel)===rcsSig(p,it,S.sel))n.rcs=rcsSig(p,n,S.sel);
     {const old=i>=0?ysConf(it,S.sel):[],add=ysConf(n,S.sel).filter(x=>!old.includes(x));if(add.length){alert('この時間には抑制があります。\n'+add.join('\n')+'\n\n規制時間を変えるか、規制図を外してください。');return}}
     const oid=i>=0?(day.items[i]||{}).id:null;
     if(Number.isFinite(it.ord))n.ord=it.ord;
