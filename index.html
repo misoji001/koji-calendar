@@ -142,7 +142,7 @@ const KN={hon:'本線',gai:'街路'};
 function zOfNo(p,no){return((p&&p.zumen)||[]).find(q=>q.no&&q.no===no)}
 function zKind(z){return z&&z.kind==='gai'?'gai':'hon'}
 /* その日の左右入力（他の左右のみ）に当たり、協力願いが要る規制図か */
-function zNeeds(z,rs){return!!z&&zsegs(z).some(g=>nmz(g.form).toUpperCase()!=='S'&&g.side&&g.route&&rs.some(r=>r.side&&nmz(r.route)===nmz(g.route)&&(!r.dir||nmz(r.dir)===nmz(g.dir))&&nmz(r.side)!==nmz(g.side)&&sdKpOk(r,g)))}
+function zNeeds(z,rs){return!!z&&zsegs(z).some(g=>nmz(g.form).toUpperCase()!=='S'&&g.side&&g.route&&rs.some(r=>r.side&&nmz(r.route)===nmz(g.route)&&(!r.dir||dirHit(r.dir,g.dir))&&nmz(r.side)!==nmz(g.side)&&sdKpOk(r,g)))}
 function sdNeedNos(pid,k,r){const p=S.projects[pid],out=[];(((S.days[pid+'_'+k]||{}).items)||[]).forEach(x=>{if(x.cx)return;zlist(x).forEach(no=>{if(!out.includes(no)&&zNeeds(zOfNo(p,no),[r]))out.push(no)})});return out}
 /* ---- 省略表示の内容（工事ごと p.abv）／予定の色（工事ごと p.cm・p.rcol） ---- */
 const ABK=[['route','路線名'],['dir','方向'],['side','左右'],['form','規制形態'],['cls','本線等区分・競止'],['kp','KP'],['time','規制時間']];
@@ -155,9 +155,9 @@ function abSum(p,no,its){const c=(p&&p.abv)||{};if(!ABK.some(([k])=>c[k]))return
 function segMemoLines(p,no,its,fm){const z=zOfNo(p,no);if(!z||!its||!its.length)return null;const sg=zsegs(z),out=[];
   its.forEach((q,m)=>{const t=fm(q);if(t)out.push(t);const nt=segNote(z,sg[m]||{},m);if(nt)out.push('　メモ：'+nt)});return out}
 const RCP=['#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa','#00acc1','#f4511e','#6d4c41','#3949ab','#7cb342','#d81b60','#00897b'];
-function rsKey(g){return nmz(g.route)+'|'+nmz(g.dir)+'|'+nmz(g.side)}
+function rsKey(g){return nmz(g.route)+'|'+ndir(g.dir)+'|'+nmz(g.side)}
 function rsKeys(p){const m=new Map();((p&&p.zumen)||[]).forEach(z=>zsegs(z).forEach(g=>{if(!g.route&&!g.dir&&!g.side)return;const k=rsKey(g);if(!m.has(k))m.set(k,[g.route||'',g.dir||'',g.side||''].filter(Boolean).join(' '))}));return[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0],'ja'))}
-function rsColor(p,key){const c=(p.rcol||{})[key];if(c)return c;const i=rsKeys(p).map(e=>e[0]).indexOf(key);return RCP[(i<0?0:i)%RCP.length]}
+function rsColor(p,key){const o=p.rcol||{},c=o[key]||o[Object.keys(o).find(q=>{const a=q.split('|');return a.length===3&&a[0]+'|'+ndir(a[1])+'|'+a[2]===key})];if(c)return c;const i=rsKeys(p).map(e=>e[0]).indexOf(key);return RCP[(i<0?0:i)%RCP.length]}
 function itemColor(p,x){const t=teamOf(p,x.team).color;if(!p||p.cm!=='route')return t;const no=zlist(x)[0],z=no&&zOfNo(p,no);if(!z)return t;const g=zsegs(z)[0];if(!g||(!g.route&&!g.dir&&!g.side))return t;return rsColor(p,rsKey(g))}
 function segNote(z,g,m){return typeof g.note==='string'?g.note:(m===0?(z.note||''):'')}
 function zNoteTxt(z){const s=zsegs(z),ns=s.map((g,m)=>segNote(z,g,m));if(!ns.some(Boolean))return'';return s.length>1?ns.map((n,m)=>n?(s[m].route?s[m].route+'：':'')+n:'').filter(Boolean).join('／'):ns[0]}
@@ -245,14 +245,20 @@ function autoOf(p,it,k){const zl=zlist(it),ov=(n,m)=>{const q=zst(it,n);if(q)ret
   const m=it.man||{};return{line:m.line||'',kp:m.kp||'',time:m.time||'',hit:false,items:[]}}
 /* ---------- 左右設定（工事ごと・路線×方向×日付） ---------- */
 const nmz=t=>String(t||'').normalize('NFKC').replace(/\s+/g,'');
-function sdId(pid,route,dir){return 's_'+pid+'_'+btoa(unescape(encodeURIComponent(route+'|'+dir))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+/* 方向は送り仮名などの違いを同じとみなす（上り＝上、内回り＝内、東行き＝東）。判定では「両方向」はどの方向にも当たる */
+function ndir(t){const v=nmz(t),m=v.match(/^([上下])(り)?(線)?$/)||v.match(/^([内外])(回り|まわり|廻り)?$/)||v.match(/^([東西南北])(行き|行)?$/);return m?m[1]:v}
+function dirHit(a,b){const x=ndir(a),y=ndir(b);return x===y||x==='両方向'||y==='両方向'}
+/* 同じ路線・方向の左右設定（旧表記で保存した分も含む） */
+function sdSame(pid,route,dir){return Object.entries(S.noday).filter(([id,d])=>d.t==='s'&&d.pid===pid&&!d.kp&&nmz(d.route)===nmz(route)&&ndir(d.dir)===ndir(dir))}
+function sdDays(pid,route,dir){return Object.assign({},...sdSame(pid,route,dir).map(e=>e[1].days||{}))}
+function sdId(pid,route,dir,k){const l=sdSame(pid,route,dir),h=l.find(e=>k&&(e[1].days||{})[k])||l[0];if(h)return h[0];return 's_'+pid+'_'+btoa(unescape(encodeURIComponent(route+'|'+dir))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function sdAll(pids){pids=pids||[S.pid];const o=[];Object.keys(S.noday).forEach(id=>{if(id.indexOf('s_')!==0)return;const d=S.noday[id];if(!d||!pids.includes(d.pid))return;o.push(Object.assign({id},d))});return o}
 function sdOn(k,pids){const o=[];sdAll(pids).forEach(d=>{const v=(d.days||{})[k];if(v)o.push({id:d.id,pid:d.pid,route:d.route||'',dir:d.dir||'',side:v,kp:d.kp||'',adj:!!(d.adj||{})[k]})});return o}
 function sdCard(r){return '<div class="ys" style="border-left-color:#1565c0;background:rgba(21,101,192,.14)">'+pnTag(r.pid)+'<span class="tag" style="--tc:#1565c0">左右</span><b>'+esc([r.route,r.dir].filter(Boolean).join(' '))+'：'+esc(r.side)+'のみ'+(r.kp?'（KP '+esc(kpFmt(r.kp))+'）':'')+'</b>'+(r.adj?'<span class="tag" style="--tc:#ef6c00;margin-left:6px">協力願い済み</span>':'')+'</div>'}
-function sdBlock(rows,z){return zsegs(z).some(g=>nmz(g.form).toUpperCase()!=='S'&&g.side&&g.route&&rows.some(r=>!r.adj&&r.side&&nmz(r.route)===nmz(g.route)&&(!r.dir||nmz(r.dir)===nmz(g.dir))&&nmz(r.side)!==nmz(g.side)&&sdKpOk(r,g)))}
-function sdTag(k){if(S.md!=='s'||!S.sd)return '';const v=((S.noday[sdId(S.pid,S.sd.route,S.sd.dir)]||{}).days||{})[k];return v?'<span class="tag" style="--tc:#1565c0;margin:0 0 0 6px;font-size:11px">'+esc(v)+'</span>':''}
+function sdBlock(rows,z){return zsegs(z).some(g=>nmz(g.form).toUpperCase()!=='S'&&g.side&&g.route&&rows.some(r=>!r.adj&&r.side&&nmz(r.route)===nmz(g.route)&&(!r.dir||dirHit(r.dir,g.dir))&&nmz(r.side)!==nmz(g.side)&&sdKpOk(r,g)))}
+function sdTag(k){if(S.md!=='s'||!S.sd)return '';const v=sdDays(S.pid,S.sd.route,S.sd.dir)[k];return v?'<span class="tag" style="--tc:#1565c0;margin:0 0 0 6px;font-size:11px">'+esc(v)+'</span>':''}
 function sdSet(k){if(S.ro)return toast('閲覧のみのアカウントでは変更できません');const sd=S.sd;if(!sd||!sd.route)return toast('先に路線・方向・左右を選んでください');
-  const id=sdId(S.pid,sd.route,sd.dir),cur=((S.noday[id]||{}).days||{})[k],del=cur===sd.side;
+  const id=sdId(S.pid,sd.route,sd.dir,k),cur=((S.noday[id]||{}).days||{})[k],del=cur===sd.side;
   const doc=S.noday[id]=Object.assign({t:'s',pid:S.pid,route:sd.route,dir:sd.dir},S.noday[id]||{});doc.days=Object.assign({},doc.days);if(del)delete doc.days[k];else doc.days[k]=sd.side;
   if(S.db)S.db.collection('noday').doc(id).set({t:'s',pid:S.pid,route:sd.route,dir:sd.dir,days:{[k]:del?firebase.firestore.FieldValue.delete():sd.side}},{merge:true}).catch(e=>toast('保存できません（'+(e.code||'エラー')+'）'));
   render()}
@@ -279,12 +285,12 @@ function openSd(){const dlg=$('#dlg'),p=P();if(S.ro||!p)return;
 /* ---------- 抑制情報 ---------- */
 function zsegs(z){return Array.isArray(z.segs)&&z.segs.length?z.segs:[{route:z.route||'',dir:z.dir||'',side:z.side||'',form:z.form||'',kp:z.kp||''}]}
 const clsTxt=g=>g.cls?g.cls+(g.cls==='JCT'&&g.jct?' '+g.jct:''):'';
-function jctList(route,dir){const o=[];((S.settings.jct||{}).list||[]).forEach(e=>{if(nmz(e.route)===nmz(route)&&(!e.dir||nmz(e.dir)===nmz(dir)))(e.names||[]).forEach(n=>{if(n&&!o.includes(n))o.push(n)})});return o}
+function jctList(route,dir){const o=[];((S.settings.jct||{}).list||[]).forEach(e=>{if(nmz(e.route)===nmz(route)&&(!e.dir||dirHit(e.dir,dir)))(e.names||[]).forEach(n=>{if(n&&!o.includes(n))o.push(n)})});return o}
 function jctOpts(route,dir,cur){const l=jctList(route,dir);if(cur&&!l.includes(cur))l.push(cur);return '<option value="">（未選択）</option>'+l.map(n=>'<option value="'+esc(n)+'"'+(n===cur?' selected':'')+'>'+esc(n)+'</option>').join('')}
 function segLine(g){return[g.route,g.dir,g.side,g.form].filter(Boolean).join(' ')+(g.cls?'［'+clsTxt(g)+'］':'')+(g.stop?'［競止］':'')}
 function zLine(z){return zsegs(z).map(segLine).filter(Boolean).join(' ／ ')}
 function zKp(z){return zsegs(z).map(g=>g.kp).filter(Boolean).join(' ／ ')}
-function ysRouteOk(r,g){const nm=t=>String(t||'').normalize('NFKC').replace(/\s+/g,'');return(!r.route||!g.route||nm(r.route)===nm(g.route))&&(!r.dir||!g.dir||nm(r.dir)===nm(g.dir))}
+function ysRouteOk(r,g){const nm=t=>String(t||'').normalize('NFKC').replace(/\s+/g,'');return(!r.route||!g.route||nm(r.route)===nm(g.route))&&(!r.dir||!g.dir||dirHit(r.dir,g.dir))}
 function addDays(k,n){const d=new Date(k+'T00:00:00');d.setDate(d.getDate()+n);return ymd(d)}
 function tmRanges(t){return[...String(t||'').normalize('NFKC').matchAll(/(\d{1,2}):?(\d{2})\s*[-~〜～ー－—−]\s*(\d{1,2}):?(\d{2})/g)].map(m=>{const a=m[1]*60+(+m[2]);let b=m[3]*60+(+m[4]);if(b<=a)b+=1440;return[a,b]})}
 function ysTimeHit(r,tm,K){const rg=tmRanges(tm);if(!rg.length)return false;
@@ -412,17 +418,17 @@ function xlBuild(R){
   ds.sort();const mon=ds.length?+ds[Math.floor(ds.length/2)].slice(5,7):new Date().getMonth()+1;
   return{lr:[...G.values()].map(o=>(o.kp=kpFmt(o.kp),o)),ys,keys:[...keys.entries()].filter(([k])=>[...G.values()].some(o=>o.route+'\u0001'+o.dir===k)||ys.has(k)),mon}}
 function xlCombos(){const m=new Map();Object.values(S.projects).forEach(p=>(p.zumen||[]).forEach(z=>zsegs(z).forEach(g=>{if(g.route)m.set(nmz(g.route)+'\u0001'+nmz(g.dir||''),[g.route,g.dir||''])})));return[...m.values()]}
-function xlGuess(rt,dr,cb){const a=nmz(rt),d=nmz(dr);let best=-1,sc=0;cb.forEach((c,i)=>{const r=nmz(c[0]),e=nmz(c[1]);let s=0;if(r===a)s+=4;else if(r&&(r.includes(a)||a.includes(r)))s+=2;if(e===d)s+=2;else if(e&&d&&(e.startsWith(d.slice(0,2))||d.startsWith(e.slice(0,2))))s+=1;if(s>sc){sc=s;best=i}});return sc>=3?best:-1}
+function xlGuess(rt,dr,cb){const a=nmz(rt),d=ndir(dr);let best=-1,sc=0;cb.forEach((c,i)=>{const r=nmz(c[0]),e=ndir(c[1]);let s=0;if(r===a)s+=4;else if(r&&(r.includes(a)||a.includes(r)))s+=2;if(e===d)s+=2;else if(e&&d&&(e.startsWith(d.slice(0,2))||d.startsWith(e.slice(0,2))))s+=1;if(s>sc){sc=s;best=i}});return sc>=3?best:-1}
 function xlPlan(X,m,cb){
   const o={lr:[],ys:[],lrNew:0,lrSkip:0,ysN:0,pj:new Set()},tg=k=>{const i=+m[k];return i>=0&&cb[i]?cb[i]:null};
   const segs=p=>{const gs=[];(p.zumen||[]).forEach(z=>zsegs(z).forEach(g=>gs.push(g)));return gs};
   Object.keys(S.projects).forEach(pid=>{const gs=segs(S.projects[pid]);
     X.lr.forEach(l=>{const t=tg(l.route+'\u0001'+l.dir);if(!t)return;
-      const g=gs.find(g=>nmz(g.route)===nmz(t[0])&&nmz(g.dir||'')===nmz(t[1])&&xlKo(l.kp,g.kp));if(!g)return;
-      const ex=sdAll([pid]).filter(d=>nmz(d.route)===nmz(g.route)&&nmz(d.dir||'')===nmz(g.dir||'')&&xlKo(d.kp||'',l.kp)),days={};
+      const g=gs.find(g=>nmz(g.route)===nmz(t[0])&&ndir(g.dir)===ndir(t[1])&&xlKo(l.kp,g.kp));if(!g)return;
+      const ex=sdAll([pid]).filter(d=>nmz(d.route)===nmz(g.route)&&ndir(d.dir)===ndir(g.dir)&&xlKo(d.kp||'',l.kp)),days={};
       Object.keys(l.days).forEach(k=>{if(ex.some(d=>(d.days||{})[k]))o.lrSkip++;else{days[k]=l.days[k];o.lrNew++}});
       if(Object.keys(days).length){o.lr.push({pid,route:g.route,dir:g.dir||'',kp:l.kp,days});o.pj.add(pid)}});
-    X.ys.forEach((rows,k)=>{const t=tg(k);if(!t)return;const mg=gs.filter(g=>nmz(g.route)===nmz(t[0])&&nmz(g.dir||'')===nmz(t[1]));if(!mg.length)return;
+    X.ys.forEach((rows,k)=>{const t=tg(k);if(!t)return;const mg=gs.filter(g=>nmz(g.route)===nmz(t[0])&&ndir(g.dir)===ndir(t[1]));if(!mg.length)return;
       const rs=rows.filter(r=>mg.some(g=>{const q=kpRanges(g.kp);return!q.length||q.some(([lo,hi])=>lo<=+r.k2&&hi>=+r.k1)}));
       if(rs.length){o.ys.push({pid,route:mg[0].route,dir:mg[0].dir||'',rows:rs});o.ysN+=rs.length;o.pj.add(pid)}})});
   return o}
@@ -572,7 +578,7 @@ function render(){
   if(!S.projects[S.pid]){let s=null;try{s=localStorage.getItem('kc_pid')}catch(e){}S.pid=S.projects[s]?s:(ps[0]&&ps[0][0])||null}
   $('#sP').innerHTML=ps.map(([id,p])=>'<option value="'+esc(id)+'"'+(id===S.pid?' selected':'')+'>'+esc(p.name)+'</option>').join('')||'<option>（工事なし）</option>';
   $('#tt').textContent=S.y+'年'+(S.m+1)+'月';
-  const p=P(),first=new Date(S.y,S.m,1),dim=new Date(S.y,S.m+1,0).getDate(),weeks=Math.ceil((((first.getDay()+6)%7)+dim)/7),start=new Date(S.y,S.m,1-((first.getDay()+6)%7)),today=ymd(new Date()),SDI=(S.md==='s'&&S.sd)?((S.noday[sdId(S.pid,S.sd.route,S.sd.dir)]||{}).days||{}):null;
+  const p=P(),first=new Date(S.y,S.m,1),dim=new Date(S.y,S.m+1,0).getDate(),weeks=Math.ceil((((first.getDay()+6)%7)+dim)/7),start=new Date(S.y,S.m,1-((first.getDay()+6)%7)),today=ymd(new Date()),SDI=(S.md==='s'&&S.sd)?sdDays(S.pid,S.sd.route,S.sd.dir):null;
   let h='';
   const MK=marksData();
   for(let i=0;i<weeks*7;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),vi=viewItems(k),seen=new Set(),dots=[];
@@ -1100,8 +1106,20 @@ async function coopBuild(p,days,opt){
   const all=days.filter(d=>d.rows.length),title=(c.title||'').trim()||cpTitle(all),cd=opt.cd;
   set(ch[0],cd.getFullYear()+' 年 '+(cd.getMonth()+1)+' 月 '+cd.getDate()+' 日');
   set(ch[2],c.to);set(ch[4],'【'+title+'】　'+(opt.m+1)+'月分');set(ch[5],c.intro);set(ch[6],c.body);set(ch[26],c.notice);
-  if(c.name){const np=ch[31].cloneNode(true);set(np,c.name);ch[29].parentNode.insertBefore(np,ch[30])}
-  set(ch[31],c.contractor);if(c.work)set(ch[34],c.work);if(c.contact)set(ch[36],c.contact);if(c.owner)set(ch[38],c.owner);
+  /* 工事件名〜連絡先は1行ずつの段落にして字下げし、項目の間に空行を入れる */
+  {const at=ch[37],
+     lines=(v,pa)=>(v||[...pa.getElementsByTagNameNS(WNS,'*')].map(n=>n.localName==='t'?n.textContent:n.localName==='br'&&n.parentNode.localName==='r'?'\n':'').join('')).split('\n').map(t=>t.trim()).filter(Boolean),
+     add=(src,text,left)=>{const np=src.cloneNode(true);if(text!=null)set(np,text);
+       if(left!=null){const pp=np.getElementsByTagNameNS(WNS,'pPr')[0],old=pp.getElementsByTagNameNS(WNS,'ind')[0],ind=doc.createElementNS(WNS,'w:ind');ind.setAttributeNS(WNS,'w:left',String(left));if(old)pp.replaceChild(ind,old);else pp.insertBefore(ind,pp.getElementsByTagNameNS(WNS,'rPr')[0]||null)}
+       at.parentNode.insertBefore(np,at)},
+     gap=()=>add(ch[32]),work=lines(c.work,ch[34]),
+     contact=lines(c.contact,ch[36]).reduce((r,t)=>{if(/^(TEL|ＴＥＬ)/i.test(t)&&r.length)r[r.length-1]+='　'+t.replace(/^(TEL|ＴＥＬ)[\s　]*[:：][\s　]*/i,'TEL：');else r.push(t);return r},[]);
+   if(c.name)add(ch[31],c.name,630);
+   gap();add(ch[33],'受注者');add(ch[31],c.contractor,630);gap();
+   add(ch[33]);work.forEach(t=>add(ch[31],t,630));gap();
+   add(ch[35]);contact.forEach(t=>add(ch[31],t,816));gap();
+   for(const i of[30,31,32,33,34,35,36])body.removeChild(ch[i]);
+   if(c.owner)set(ch[38],c.owner)}
   const anchor=ch[26],blank=ch[12];for(let i=11;i<=25;i++)body.removeChild(ch[i]);
   gs.forEach(g=>{const t=new DOMParser().parseFromString(cpTbl(g),'application/xml').documentElement;body.insertBefore(doc.importNode(t,true),anchor);for(let i=0;i<2;i++)body.insertBefore(blank.cloneNode(true),anchor)});
   let out=new XMLSerializer().serializeToString(doc);if(out.indexOf('<?xml')!==0)out='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+out;
