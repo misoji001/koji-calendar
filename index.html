@@ -132,6 +132,17 @@ const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const WD=['日','月','火','水','木','金','土'];
+/* 日本の祝日（2022年以降の現行ルール。振替休日・国民の休日を含む） */
+const HOL={};
+function holSet(y){if(HOL[y])return HOL[y];const set=new Set(),add=(m,d)=>set.add(ymd(new Date(y,m-1,d))),mon=(m,n)=>add(m,1+(8-new Date(y,m-1,1).getDay())%7+(n-1)*7),eq=b=>Math.floor(b+0.242194*(y-1980)-Math.floor((y-1980)/4));
+  [[1,1],[2,11],[2,23],[4,29],[5,3],[5,4],[5,5],[8,11],[11,3],[11,23]].forEach(a=>add(...a));
+  mon(1,2);mon(7,3);mon(9,3);mon(10,2);add(3,eq(20.8431));add(9,eq(23.2488));
+  const base=[...set].sort(),at=(k,n)=>{const d=new Date(k+'T00:00:00');d.setDate(d.getDate()+n);return d};
+  base.forEach(k=>{const m=at(k,1);if(m.getDay()!==0&&!set.has(ymd(m))&&base.includes(ymd(at(k,2))))set.add(ymd(m))});
+  base.forEach(k=>{if(at(k,0).getDay()!==0)return;let n=1;while(set.has(ymd(at(k,n))))n++;set.add(ymd(at(k,n)))});
+  return HOL[y]=set}
+const dayCls=d=>d.getDay()===0||holSet(d.getFullYear()).has(ymd(d))?'su':d.getDay()===6?'sa':'';
+
 const DEF_TEAMS=[{id:'t1',name:'1班',color:'#2e7d32'},{id:'t2',name:'2班',color:'#1565c0'},{id:'t3',name:'3班',color:'#ef6c00'}];
 const S={zx:{},kf:'all',xa:0,pkf:'',noday:{},settings:{},md:'',merge:null,cxSel:[],clip:null,undoOp:null,hov:null,view:(()=>{try{return(matchMedia('(max-width:700px)').matches||matchMedia('(pointer:coarse)').matches)?'month':'week'}catch(e){return'month'}})(),db:null,ro:true,projects:{},days:{},pid:null,sel:ymd(new Date()),y:new Date().getFullYear(),m:new Date().getMonth()};
 const P=()=>S.projects[S.pid]||null;
@@ -537,7 +548,7 @@ function prMonth(y,mo,cap,ab){const first=new Date(y,mo,1),dim=new Date(y,mo+1,0
   cells.forEach(({d,k,inM,vi})=>{
     if(!inM){h+='<div class="pmc o"><div class="pmd"><b>'+d.getDate()+'</b></div></div>';return}
     const m=marksAt(k,M),n=vi.length,show=cap&&n>cap?cap-1:n,tx=[isNd(k)?'ノー工事デー':'',isZs(k)?'0時抑制':'',allCx(k)?'中止':''].filter(Boolean).join(' ');
-    h+='<div class="pmc" style="'+prDayBg(k)+'"><div class="pmd"><b class="'+(d.getDay()===0?'su':d.getDay()===6?'sa':'')+'">'+d.getDate()+'</b><span>'+esc(tx)+'</span>'+marksPrt(m)+'</div>'+vi.slice(0,show).map(o=>prItem(o,k,ab)).join('')+(n>show?'<div class="pmo">他'+(n-show)+'件</div>':'')+'</div>'});
+    h+='<div class="pmc" style="'+prDayBg(k)+'"><div class="pmd"><b class="'+dayCls(d)+'">'+d.getDate()+'</b><span>'+esc(tx)+'</span>'+marksPrt(m)+'</div>'+vi.slice(0,show).map(o=>prItem(o,k,ab)).join('')+(n>show?'<div class="pmo">他'+(n-show)+'件</div>':'')+'</div>'});
   return h+'</div>'}
 function prWeekRange(k){const d=new Date(k+'T00:00:00'),off=(d.getDay()+6)%7,st=new Date(d.getFullYear(),d.getMonth(),d.getDate()-off);return[st,new Date(st.getFullYear(),st.getMonth(),st.getDate()+6)]}
 function prWeek(k0,ab){const[st,en]=prWeekRange(k0),M=marksData(),f=d=>(d.getMonth()+1)+'/'+d.getDate(),pids=vp();
@@ -588,7 +599,7 @@ function render(){
   const MK=marksData(),AY=S.av?ysAll():[];
   for(let i=0;i<weeks*7;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),vi=viewItems(k),seen=new Set(),dots=[];
     const dk=o=>o.pid+'|'+itemColor(o.p,o.x)+'|'+(o.p.cm==='route'?'':o.x.team);vi.forEach(o=>{const kk=dk(o);if(seen.has(kk))return;seen.add(kk);dots.push('<i'+(vi.filter(q=>dk(q)===kk).every(q=>q.x.cx)?' class="x"':'')+' style="background:'+esc(itemColor(o.p,o.x))+'"></i>')});
-    h+='<button type="button" class="c'+(d.getMonth()!==S.m?' o':'')+(d.getDay()===0?' su':d.getDay()===6?' sa':'')+(k===S.sel?' sel':'')+(k===today?' td':'')+(isNd(k)?' nd':'')+(isZs(k)?' zs':'')+(vi.length&&vi.every(o=>o.x.cx)?' cx':'')+'" data-d="'+k+'"><span class="n">'+d.getDate()+'</span>'+marksSm(marksAt(k,MK))+'<span class="dots">'+dots.join('')+'</span>'+(SDI&&SDI[k]?'<span class="sdm">'+esc(SDI[k])+'</span>':'')+avHtml(k,AY)+'</button>'}
+    h+='<button type="button" class="c'+(d.getMonth()!==S.m?' o':'')+' '+dayCls(d)+(k===S.sel?' sel':'')+(k===today?' td':'')+(isNd(k)?' nd':'')+(isZs(k)?' zs':'')+(vi.length&&vi.every(o=>o.x.cx)?' cx':'')+'" data-d="'+k+'"><span class="n">'+d.getDate()+'</span>'+marksSm(marksAt(k,MK))+'<span class="dots">'+dots.join('')+'</span>'+(SDI&&SDI[k]?'<span class="sdm">'+esc(SDI[k])+'</span>':'')+avHtml(k,AY)+'</button>'}
   $('#grid').innerHTML=h;document.documentElement.style.setProperty('--nd',((S.settings.noday||{}).color)||'#fff176');document.documentElement.style.setProperty('--zc',((S.settings.noday||{}).zcolor)||'#90caf9');document.documentElement.style.setProperty('--cx',((S.settings.noday||{}).cxcolor)||'#e53935');$('#bNd').classList.toggle('p',S.md==='nd');$('#bZs').classList.toggle('p',S.md==='z');$('#ndh').textContent=S.md==='nd'?'日付をタップすると、ノー工事デーのオン・オフを切り替えます（全工事共通）':S.md==='z'?'日付をタップすると、0時抑制のオン・オフを切り替えます（全工事共通）':S.md==='c'?'日付の枠をタップ＝選んだ班の規制をその日まとめて中止／解除。規制をタップ＝1件ずつ切り替え':S.md==='s'&&S.sd?'日付をタップすると、「'+[S.sd.route,S.sd.dir].filter(Boolean).join(' ')+'」の左右「'+S.sd.side+'」を設定／解除します（もう一度タップで解除）':S.md==='r'?'規制（予定）をタップすると、その予定のRCS済みをオン・オフします。規制図番号か規制時間を追加・変更すると外れて「変更有」になります':'';
   $('#bAv').hidden=!!S.merge;$('#bAv').classList.toggle('p',!!S.av);document.body.classList.toggle('av',!!S.av&&!S.merge);$('#bCx').classList.toggle('p',S.md==='c');$('#bSd').classList.toggle('p',S.md==='s');$('#bRc').classList.toggle('p',S.md==='r');$('#bMg').classList.toggle('p',!!S.merge);$('#bXa').classList.toggle('p',!!S.xa);$('#bXa').textContent=S.xa?'全て閉じる':'全展開';$('#bZl').hidden=!!S.merge;$('#bCp').hidden=!!S.merge;$('#kfs').innerHTML='<i>表示</i>'+[['all','全て'],['hon','本線'],['gai','街路']].map(([v,l])=>'<button type="button" class="chip'+(S.kf===v?' on':'')+'" data-kf="'+v+'">'+l+'</button>').join('');
   if(S.md)S.mdOpen=0;const MDN={nd:'ノー工事デー入力',z:'0時抑制入力',c:'中止入力',r:'RCS入力',s:'左右入力'};
@@ -640,7 +651,7 @@ function renderWeek(){
   const first=new Date(S.y,S.m,1),dim=new Date(S.y,S.m+1,0).getDate(),weeks=Math.ceil((((first.getDay()+6)%7)+dim)/7),start=new Date(S.y,S.m,1-((first.getDay()+6)%7)),today=ymd(new Date());let h='';
   for(let w=0;w<weeks;w++){h+='<div class="wb">';
     for(let c=0;c<7;c++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+w*7+c),k=ymd(d);
-      h+='<div class="wd'+(d.getMonth()!==S.m?' o':'')+(k===today?' td':'')+(k===S.sel?' sel':'')+(isNd(k)?' nd':'')+(isZs(k)?' zs':'')+'" data-d="'+k+'"><div class="wh'+(d.getDay()===0?' su':d.getDay()===6?' sa':'')+'">'+(d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）'+markTags(k)+sdTag(k)+marksBtn(k,marksAt(k,M))+'</div>'+viewItems(k).map(o=>card(o.p,o.x,o.i,k,true,o.pid)).join('')+(S.ro||S.merge?'':'<div class="wr"><button type="button" class="wa" data-d="'+k+'">＋</button>'+(S.clip?'<button type="button" class="wp" data-d="'+k+'">貼付</button>':'')+'</div>')+avHtml(k,AY)+'</div>'}
+      h+='<div class="wd'+(d.getMonth()!==S.m?' o':'')+(k===today?' td':'')+(k===S.sel?' sel':'')+(isNd(k)?' nd':'')+(isZs(k)?' zs':'')+'" data-d="'+k+'"><div class="wh'+' '+dayCls(d)+'">'+(d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）'+markTags(k)+sdTag(k)+marksBtn(k,marksAt(k,M))+'</div>'+viewItems(k).map(o=>card(o.p,o.x,o.i,k,true,o.pid)).join('')+(S.ro||S.merge?'':'<div class="wr"><button type="button" class="wa" data-d="'+k+'">＋</button>'+(S.clip?'<button type="button" class="wp" data-d="'+k+'">貼付</button>':'')+'</div>')+avHtml(k,AY)+'</div>'}
     h+='</div>'}
   el.innerHTML=h;
 }
